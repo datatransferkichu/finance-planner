@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Planner (EUR + INR)</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --text:#1d2433; --muted:#667085; --primary:#2f5bea; --good:#12805c; --bad:#c0392b; --border:#e1e5ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--primary); color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  header h1 { font-size:1.15rem; margin:0; }
+  nav { display:flex; gap:2px; flex-wrap:wrap; flex:1; }
+  nav button { background:transparent; color:#fff; border:0; padding:7px 11px; border-radius:6px; cursor:pointer; font-size:.9rem; }
+  nav button:hover, nav button:focus-visible { background:rgba(255,255,255,.2); outline:2px solid #fff; }
+  nav button.active { background:#fff; color:var(--primary); font-weight:600; }
+  main { max-width:1150px; margin:18px auto; padding:0 14px; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .card h2 { margin:0 0 10px; font-size:1.05rem; }
+  .card h3 { margin:12px 0 6px; font-size:.95rem; }
+  .stat .label { color:var(--muted); font-size:.85rem; }
+  .stat .value { font-size:1.45rem; font-weight:700; }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  form.row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  label { display:flex; flex-direction:column; font-size:.8rem; color:var(--muted); gap:3px; }
+  input, select { padding:7px; border:1px solid var(--border); border-radius:6px; font-size:.92rem; background:#fff; color:var(--text); }
+  button.btn { background:var(--primary); color:#fff; border:0; padding:9px 15px; border-radius:6px; cursor:pointer; font-size:.92rem; }
+  button.btn.secondary { background:#e8ecf5; color:var(--text); }
+  button.link { background:none; border:0; color:var(--bad); cursor:pointer; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:7px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { background:#e8ecf5; border-radius:6px; height:12px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--primary); }
+  .bar.over > div { background:var(--bad); }
+  .bar.ok > div { background:var(--good); }
+  canvas { width:100%; height:270px; display:block; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .hidden { display:none; }
+  .tools { margin-left:auto; display:flex; gap:6px; align-items:center; }
+  .tools button { background:rgba(255,255,255,.2); color:#fff; border:0; padding:6px 10px; border-radius:6px; cursor:pointer; }
+  .legend span { display:inline-block; margin-right:14px; font-size:.82rem; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .tag { background:#e8ecf5; border-radius:4px; padding:1px 6px; font-size:.75rem; }
+  tr.warnrow td { background:#fff8e1; }
+  .tag.warn { background:#fde8c8; }
+  .warnbox { background:#fff8e1; border:1px solid #e6b84d; border-left:5px solid #d48a00; border-radius:6px; padding:8px 14px; margin:10px 0; }
+  .warnbox ul { margin:4px 0; padding-left:20px; } .warnbox li { margin:4px 0; } .warnbox code { background:#fff; padding:0 4px; border-radius:3px; }
+  .ins { border-left:4px solid #c9d1e0; background:#fafbfd; border-radius:6px; padding:8px 12px; margin:8px 0; }
+  .ins p { margin:4px 0 0; } .ins-h { display:flex; gap:6px; align-items:baseline; flex-wrap:wrap; }
+  .ins-amt { margin-left:auto; font-weight:600; color:var(--good); white-space:nowrap; }
+  .ins-warn { border-left-color:#d48a00; background:#fff8e1; } .ins-save { border-left-color:#2f6fdb; } .ins-good { border-left-color:#12805c; background:#effaf3; }
+  details.day { border:1px solid #e1e5ee; border-radius:8px; margin:6px 0; background:#fff; }
+  details.day > summary { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:9px 12px; }
+  details.day[open] > summary { border-bottom:1px solid #e1e5ee; background:#f8f9fc; border-radius:8px 8px 0 0; }
+  .dday { min-width:130px; } .ddesc { flex:1; min-width:160px; } .damt { margin-left:auto; font-weight:600; }
+  .dbody { padding:4px 12px 8px 24px; }
+  .gline { display:grid; grid-template-columns:minmax(120px,1.2fr) 2fr minmax(110px,auto) 28px; gap:10px; align-items:center; padding:5px 0; }
+  .gamt { text-align:right; white-space:nowrap; }
+  details.grp { border-top:1px dashed #e1e5ee; } details.grp > summary.gline { cursor:pointer; }
+  .gbody { padding:0 0 6px 18px; } .rcat { border-left:3px solid #e1e5ee; padding-left:10px; margin:4px 0; }
+  ul.ritems { list-style:none; margin:0 0 4px; padding:0 38px 0 0; font-size:.9rem; }
+  ul.ritems li { display:flex; justify-content:space-between; gap:10px; padding:2px 0; border-bottom:1px dotted #eef0f5; }
+  .redit { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin:6px 0 8px; }
+  input.missing { border:2px solid var(--bad); background:#fff4f4; }
+  .okbox { background:#e9f7ee; border:1px solid #8fcca5; border-radius:6px; padding:8px 14px; margin:10px 0; }
+  details { margin:6px 0; } summary { cursor:pointer; padding:4px 0; }
+  pre.ocr { white-space:pre-wrap; font-size:.8rem; background:#f4f6fa; padding:8px; border-radius:6px; max-height:260px; overflow:auto; }
+  textarea { width:100%; min-height:90px; padding:7px; border:1px solid var(--border); border-radius:6px; font:inherit; }
+  .note { background:#fff8e1; border:1px solid #f0dc9a; border-radius:8px; padding:8px 12px; font-size:.85rem; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💰 Finance Planner · € + ₹</h1>
+  <nav id="nav" role="tablist"></nav>
+  <div class="tools">
+    <span id="fileStatus" style="font-size:.78rem"></span>
+    <button id="fileBtn" type="button">Data file</button>
+    <button id="exportBtn" type="button">Export</button>
+    <button id="importBtn" type="button">Import</button>
+    <input type="file" id="importFile" accept="application/json" class="hidden">
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+'use strict';
+// =====================================================================
+//  STATE & MIGRATION
+//  Base currency = EUR. INR amounts are converted with `rate` (INR per 1 EUR).
+//  Each transaction stores the rate valid when it was entered.
+// =====================================================================
+const KEY = 'financePlanner.v2', OLD_KEY = 'financePlanner.v1';
+const DEFAULT_CATS = ['Housing','Food','Transport','Utilities','Health','Entertainment','Shopping','Insurance','Education','Family support','Other'];
+// suggestions when the type is Income (you can still type any other name)
+const INCOME_CATS = ['Salary','Bonus','Business income','Freelance / side job','Rental income','Interest','Dividends','Investment returns',
+  'Insurance payout','Cashback','Prize money','Refund','Tax refund','Gift received','Pension','Benefits / allowance','Sale of items','Family support received','Other income'];
+const BUCKETS = ['Cash','Investment','Retirement','Property','Other'];
+const COLORS = ['#2f5bea','#12805c','#c0392b','#b7791f','#7c3aed'];
+
+function defaults() {
+  return {
+    v:2, rate:90,
+    settings:{ emMonths:6, age:30, retireAge:60, fiSpend:30000, swr:4, inflation:2, grossEur:0, taxEur:0, grossInr:0, taxInr:0, saveTarget:20,
+      // budget month: 'calendar' (1st–last) or 'payday' (starts on payday and is named after the month it pays for)
+      cycle:{ mode:'payday', rule:'lastThu', day:25 } },
+    transactions:[], recurring:[], skipRec:[], budgets:{}, accounts:[], debts:[], snapshots:{}, goals:[],
+    receipts:[], learn:{ items:{}, tokens:{} },
+    plan:{ years:25, start:null },
+    scenarios:[ {id:'s1',name:'Base',monthly:1000,rate:6,growth:2}, {id:'s2',name:'Save more',monthly:1500,rate:6,growth:2}, {id:'s3',name:'Pessimistic',monthly:1000,rate:3,growth:0} ],
+    events:[]
+  };
+}
+function migrate(s) {
+  const d = defaults();
+  if (!s || typeof s !== 'object') return d;
+  if (s.v === 2) return Object.assign(d, s, { settings:Object.assign(d.settings, s.settings), plan:Object.assign(d.plan, s.plan) });
+  // v1 -> v2 (everything old is treated as EUR)
+  d.transactions = (s.transactions||[]).map(t => Object.assign({}, t, { cur:'EUR', rate:d.rate }));
+  Object.entries(s.budgets||{}).forEach(([k,v]) => d.budgets[k] = v);
+  (s.accounts||[]).forEach(a => {
+    if (a.kind === 'liability') d.debts.push({ id:a.id, name:a.name, cur:'EUR', balance:a.balance, apr:0, payment:0, extra:0 });
+    else d.accounts.push({ id:a.id, name:a.name, bucket:'Cash', cur:'EUR', balance:a.balance, ret:0, contrib:0 });
+  });
+  Object.entries(s.snapshots||{}).forEach(([m,v]) => d.snapshots[m] = { all:v, eur:v, inrEur:0, inrNative:0 });
+  d.goals = (s.goals||[]).map(g => Object.assign({}, g, { cur:'EUR' }));
+  if (s.plan) { const b = d.scenarios[0]; b.monthly = s.plan.monthly ?? b.monthly; b.rate = s.plan.rate ?? b.rate; b.growth = s.plan.growth ?? b.growth; d.plan.years = s.plan.years ?? d.plan.years; }
+  return d;
+}
+function load() {
+  try {
+    const s = localStorage.getItem(KEY); if (s) return migrate(JSON.parse(s));
+    const o = localStorage.getItem(OLD_KEY); if (o) return migrate(JSON.parse(o));
+  } catch (e) {}
+  return defaults();
+}
+let state = load();
+// local calendar date (toISOString() is UTC: around midnight it would give the wrong day / month)
+const localToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const thisMonth = () => localToday().slice(0,7);
+let ui = { tab:'dashboard', month:curPeriod(), scope:'ALL' };   // month = the budget month we are in today
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); writeFile(); }
+
+// =====================================================================
+//  HELPERS
+// =====================================================================
+const fmtCache = {};
+function fmt(n, cur='EUR') {
+  if (!fmtCache[cur]) fmtCache[cur] = new Intl.NumberFormat(cur==='INR'?'en-IN':'en-IE', { style:'currency', currency:cur, maximumFractionDigits:0 });
+  return fmtCache[cur].format(isFinite(n) ? n : 0);
+}
+// with cents: receipts must show the exact amounts (fmt() rounds to whole units for the dashboards)
+const fmt2Cache = {};
+function fmt2(n, cur='EUR') {
+  if (!fmt2Cache[cur]) fmt2Cache[cur] = new Intl.NumberFormat(cur==='INR'?'en-IN':'en-IE', { style:'currency', currency:cur, minimumFractionDigits:2, maximumFractionDigits:2 });
+  return fmt2Cache[cur].format(isFinite(n) ? n : 0);
+}
+const fmtCompact = new Intl.NumberFormat('en', { notation:'compact', maximumFractionDigits:1, style:'currency', currency:'EUR' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const toEUR = (amt, cur, rate) => cur === 'INR' ? amt / (rate || state.rate || 1) : amt;
+const txEUR = t => toEUR(t.amount, t.cur, t.rate);
+const inScope = (cur, scope = ui.scope) => scope === 'ALL' || scope === cur;
+function shiftMonth(m, d) { const [y,mo] = m.split('-').map(Number); const dt = new Date(y, mo-1+d, 1); return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0'); }
+
+// ---- schedules: on which date of calendar month `ym` ('YYYY-MM') something happens --------------------------
+//  'day'      fixed day (31 in a short month = last day)
+//  'dayWk'    fixed day, moved to the Friday before when it falls on a weekend
+//  'lastThu' / 'lastFri'   last Thursday / Friday of the month
+//  'lastWork' last working day (Mon–Fri)
+const SCHEDULES = { day:'Fixed day of month', dayWk:'Fixed day (weekend → Friday before)', lastThu:'Last Thursday', lastFri:'Last Friday', lastWork:'Last working day' };
+function scheduleDate(rule, day, ym) {
+  const [y, mo] = ym.split('-').map(Number), dim = new Date(y, mo, 0).getDate(), wd = d => new Date(y, mo - 1, d).getDay();
+  let d;
+  if (rule === 'lastThu' || rule === 'lastFri') { const want = rule === 'lastThu' ? 4 : 5; d = dim; while (wd(d) !== want) d--; }
+  else if (rule === 'lastWork') { d = dim; while (wd(d) === 0 || wd(d) === 6) d--; }
+  else {
+    d = Math.min(Math.max(1, Math.round(day) || 1), dim);
+    if (rule === 'dayWk') { const o = d; while (d > 1 && (wd(d) === 0 || wd(d) === 6)) d--; if (wd(d) === 0 || wd(d) === 6) { d = o; while (wd(d) === 0 || wd(d) === 6) d++; } }
+  }
+  return ym + '-' + String(d).padStart(2, '0');
+}
+const scheduleLabel = r => !r.rule || r.rule === 'day' ? 'Day ' + r.day : r.rule === 'dayWk' ? 'Day ' + r.day + ' (weekend → Fri)' : SCHEDULES[r.rule];
+
+// ---- budget month ("period") -------------------------------------------------------------------------------
+// Pay-cycle mode: the month starts on payday and is named after the month the salary pays for.
+// E.g. payday = last Thursday: Thu 26 Nov 2026 – Wed 23 Dec 2026 is "December 2026". All screens group by this.
+function cycleOn() { const c = state.settings.cycle; return !!c && c.mode === 'payday'; }
+function periodOf(date) {
+  const m = date.slice(0, 7); if (!cycleOn()) return m;
+  const c = state.settings.cycle;
+  return date >= scheduleDate(c.rule, c.day, m) ? shiftMonth(m, 1) : m;
+}
+function periodRange(p) {                          // first and last date of budget month p
+  if (!cycleOn()) { const [y, mo] = p.split('-').map(Number); return [p + '-01', p + '-' + String(new Date(y, mo, 0).getDate()).padStart(2, '0')]; }
+  const c = state.settings.cycle, start = scheduleDate(c.rule, c.day, shiftMonth(p, -1)), next = scheduleDate(c.rule, c.day, p);
+  const e = new Date(next + 'T12:00:00'); e.setDate(e.getDate() - 1);
+  return [start, e.getFullYear() + '-' + String(e.getMonth() + 1).padStart(2, '0') + '-' + String(e.getDate()).padStart(2, '0')];
+}
+function curPeriod() { return periodOf(localToday()); }
+const monthTx = m => state.transactions.filter(t => periodOf(t.date) === m);
+function monthsFromNow(ym) { const n = new Date(), [y,m] = ym.split('-').map(Number); return (y - n.getFullYear())*12 + (m-1 - n.getMonth()); }
+
+// aggregates return { eur, inr }: eur = converted total, inr = native INR total (INR items only)
+function stat(txs, type, scope) {
+  const a = { eur:0, inr:0 };
+  txs.filter(t => t.type === type && inScope(t.cur, scope)).forEach(t => { a.eur += txEUR(t); if (t.cur === 'INR') a.inr += t.amount; });
+  return a;
+}
+function nw(scope) {
+  const a = { eur:0, inr:0 };
+  state.accounts.forEach(x => { if (!inScope(x.cur, scope)) return; a.eur += toEUR(x.balance, x.cur); if (x.cur === 'INR') a.inr += x.balance; });
+  state.debts.forEach(x => { if (!inScope(x.cur, scope)) return; a.eur -= toEUR(x.balance, x.cur); if (x.cur === 'INR') a.inr -= x.balance; });
+  return a;
+}
+// display: for INR show ₹ amount with € equivalent
+const D = (a, showInr) => showInr ? `${fmt(a.inr,'INR')} <span class="muted">≈ ${fmt(a.eur)}</span>` : fmt(a.eur);
+const sub = (a, b) => ({ eur:a.eur-b.eur, inr:a.inr-b.inr });
+const cls = a => a.eur >= 0 ? 'good' : 'bad';
+
+function expenseByCat(m, scope) {
+  const o = {}; monthTx(m).filter(t => t.type==='expense' && inScope(t.cur, scope)).forEach(t => o[t.category] = (o[t.category]||0) + txEUR(t)); return o;
+}
+// type 'expense' (default) or 'income': the defaults plus every category you have used for that type
+function categories(type = 'expense') {
+  const inc = type === 'income', s = new Set(inc ? INCOME_CATS : DEFAULT_CATS);
+  state.transactions.forEach(t => { if ((t.type === 'income') === inc) s.add(t.category); });
+  state.recurring.forEach(r => { if ((r.type === 'income') === inc) s.add(r.category); });
+  if (!inc) Object.keys(state.budgets).forEach(c => s.add(c));
+  return [...s].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+const ym = m => isFinite(m) ? `${Math.floor(m/12)}y ${m%12}m` : 'never (payment ≤ interest)';
+
+// html helpers
+const curSel = (name='cur', v='EUR') => `<label>Currency<select name="${name}"><option${v==='EUR'?' selected':''}>EUR</option><option${v==='INR'?' selected':''}>INR</option></select></label>`;
+const catList = () => `<datalist id="catlist">${categories('expense').map(c => `<option value="${esc(c)}">`).join('')}</datalist>`
+  + `<datalist id="catlist-inc">${categories('income').map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
+const inp = (coll, id, field, val, type='num', w=95) => `<input type="${type==='text'?'text':'number'}" step="any" value="${esc(val)}" data-item="${coll}|${id}|${field}|${type}" style="width:${w}px" aria-label="${esc(field)}">`;
+const pf = (path, label, val, step='any') => `<label>${label}<input type="number" step="${step}" data-path="${path}" value="${esc(val)}"></label>`;
+const delBtn = (coll, id) => `<button class="link" data-del="${coll}|${esc(id)}" aria-label="Delete">✕</button>`;
+const legend = names => `<div class="legend">${names.map((n,i) => `<span><i style="background:${COLORS[i%COLORS.length]}"></i>${esc(n)}</span>`).join('')}</div>`;
+const monthPicker = () => {
+  const [a, b] = periodRange(ui.month), short = d => new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { weekday:'short', day:'numeric', month:'short' });
+  return `<label>${cycleOn() ? 'Budget month' : 'Month'}<input type="month" id="monthSel" value="${ui.month}"></label>`
+    + (cycleOn() ? `<span class="muted">${esc(short(a))} – ${esc(short(b))} (pay cycle)</span>` : '');
+};
+const scopeSel = () => `<label>Track<select id="scopeSel"><option value="ALL"${ui.scope==='ALL'?' selected':''}>All (in €)</option><option value="EUR"${ui.scope==='EUR'?' selected':''}>EUR track</option><option value="INR"${ui.scope==='INR'?' selected':''}>INR track</option></select></label>`;
+
+// =====================================================================
+//  RECURRING TRANSACTIONS  (auto-creates transactions up to today)
+// =====================================================================
+// A recurring item becomes a real transaction only once its day of the month has arrived (day 31 in a short month
+// = last day). Only those real transactions count on the Dashboard. Runs on every screen refresh, so a payment due
+// today appears even if the planner was left open since yesterday.
+function genRecurring() {
+  const today = localToday(), nowM = today.slice(0,7);
+  const existing = new Set(state.transactions.map(t => t.id)); let changed = false;
+  state.recurring.forEach(r => {
+    let m = r.start, guard = 0;
+    while (m <= nowM && guard++ < 600) {
+      const date = scheduleDate(r.rule || 'day', r.day, m), id = 'rec:' + r.id + ':' + m;
+      if (date <= today && (!r.end || m <= r.end) && !existing.has(id) && !state.skipRec.includes(id)) {
+        state.transactions.push({ id, date, type:r.type, category:r.category, desc:r.desc, amount:r.amount, cur:r.cur, rate:state.rate, rec:true });
+        existing.add(id); changed = true;
+      }
+      m = shiftMonth(m, 1);
+    }
+  });
+  if (changed) save();
+}
+function recMonthly(type) {
+  return state.recurring.filter(r => r.type === type && (!r.end || r.end >= thisMonth())).reduce((a,r) => a + toEUR(r.amount, r.cur), 0);
+}
+function takeHomeEUR() {
+  const s = state.settings;
+  return (s.grossEur*(1 - s.taxEur/100) + toEUR(s.grossInr*(1 - s.taxInr/100), 'INR')) / 12;
+}
+function surplus() {
+  const th = takeHomeEUR(), income = th > 0 ? th : recMonthly('income'), expenses = recMonthly('expense');
+  return { income, expenses, free:income - expenses, fromSalary:th > 0 };
+}
+
+// =====================================================================
+//  PLANNING MATHS
+// =====================================================================
+const investableEUR = () => state.accounts.filter(a => a.bucket==='Investment' || a.bucket==='Retirement').reduce((s,a) => s + toEUR(a.balance, a.cur), 0);
+const startEUR = () => state.plan.start == null ? investableEUR() : state.plan.start;
+
+// Monthly projection of one scenario (all values in EUR). Life events are applied in their month.
+function project(sc, years) {
+  const r = Math.pow(1 + sc.rate/100, 1/12) - 1, infl = state.settings.inflation/100;
+  let bal = startEUR(), contributed = bal, monthly = sc.monthly;
+  const ev = {};
+  state.events.forEach(e => { const k = monthsFromNow(e.date); if (k >= 0) { const i = Math.max(1,k); ev[i] = (ev[i]||0) + toEUR(e.amount, e.cur); } });
+  const rows = [], real = [];
+  for (let m = 1; m <= years*12; m++) {
+    bal = bal*(1+r) + monthly; contributed += monthly;
+    if (ev[m]) { bal += ev[m]; contributed += ev[m]; }
+    real.push(bal / Math.pow(1+infl, m/12));
+    if (m % 12 === 0) { rows.push({ year:m/12, balance:bal, contributed, real:real[m-1] }); monthly *= 1 + sc.growth/100; }
+  }
+  return { rows, real };
+}
+function fiCalc() {
+  const s = state.settings, infl = s.inflation/100, swr = s.swr > 0 ? s.swr : 4;
+  const fiNum = s.fiSpend / (swr/100), yrs = Math.max(0, Math.round(s.retireAge - s.age)), sc = state.scenarios[0];
+  const full = project(sc, 60), idx = full.real.findIndex(v => v >= fiNum);
+  let atRetireReal = null, needMonthly = null;
+  if (yrs > 0) {
+    atRetireReal = project(sc, yrs).rows[yrs-1].real;
+    const r = Math.pow(1 + sc.rate/100, 1/12) - 1, n = yrs*12;
+    const fv0 = project({ ...sc, monthly:0, growth:0 }, yrs).rows[yrs-1].balance;
+    const target = fiNum * Math.pow(1+infl, yrs), ann = r > 0 ? (Math.pow(1+r, n) - 1)/r : n;
+    needMonthly = Math.max(0, (target - fv0)/ann);
+  }
+  return { fiNum, yrs, yearsToFI: idx < 0 ? null : (idx+1)/12, atRetireReal, needMonthly, investable:investableEUR(), sc, full };
+}
+function emergency() {
+  const nowM = curPeriod(), past = [1,2,3].map(i => stat(monthTx(shiftMonth(nowM,-i)), 'expense', 'ALL').eur).filter(v => v > 0);
+  let avg = past.length ? past.reduce((a,b)=>a+b,0)/past.length : stat(monthTx(nowM), 'expense', 'ALL').eur;
+  if (!(avg > 0)) avg = recMonthly('expense');
+  const cash = state.accounts.filter(a => a.bucket === 'Cash').reduce((s,a) => s + toEUR(a.balance, a.cur), 0);
+  const target = avg * state.settings.emMonths;
+  return { avg, cash, target, months: avg > 0 ? cash/avg : 0 };
+}
+// debts
+function sim(bal, apr, pay) {
+  if (bal <= 0) return { months:0, interest:0 };
+  const r = apr/1200; if (pay <= bal*r) return { months:Infinity, interest:Infinity };
+  let m = 0, int = 0;
+  while (bal > 0.005 && m < 1200) { const i = bal*r; bal = bal + i - pay; int += i; m++; }
+  return { months:m, interest:int };
+}
+function debtCompare(d, rInv) {
+  const base = sim(d.balance, d.apr, d.payment), fast = sim(d.balance, d.apr, d.payment + d.extra);
+  let cmp = null;
+  if (d.extra > 0 && isFinite(base.months) && base.months > 0) {
+    const r = Math.pow(1 + rInv/100, 1/12) - 1; let a = 0, b = 0;
+    for (let m = 1; m <= base.months; m++) {
+      a = a*(1+r) + (m > fast.months ? d.payment + d.extra : 0);   // A: pay debt faster, then invest the freed money
+      b = b*(1+r) + d.extra;                                        // B: pay minimum, invest the extra
+    }
+    cmp = { a, b, H:base.months };
+  }
+  return { base, fast, cmp };
+}
+// per-account forecast (own return + monthly contribution), debts amortised
+function forecast(years) {
+  const accs = state.accounts.map(a => ({ a, b:a.balance })), debts = state.debts.map(d => ({ d, b:d.balance })), rows = [];
+  for (let m = 1; m <= years*12; m++) {
+    accs.forEach(x => { x.b = x.b*(1 + x.a.ret/1200) + x.a.contrib; });
+    debts.forEach(x => { if (x.b > 0) x.b = Math.max(0, x.b + x.b*x.d.apr/1200 - (x.d.payment + x.d.extra)); });
+    if (m % 12 === 0) {
+      let eurT = 0, inrT = 0, debt = 0;
+      accs.forEach(x => { const e = toEUR(x.b, x.a.cur); if (x.a.cur === 'INR') inrT += e; else eurT += e; });
+      debts.forEach(x => debt += toEUR(x.b, x.d.cur));
+      rows.push({ year:m/12, eurT, inrT, debt, net:eurT + inrT - debt });
+    }
+  }
+  return { rows, accs };
+}
+
+// =====================================================================
+//  VIEWS
+// =====================================================================
+const TABS = { dashboard:'Dashboard', insights:'💡 Insights', transactions:'Transactions', receipts:'Receipts', recurring:'Recurring', budget:'Budget', accounts:'Accounts', debts:'Debts', goals:'Goals & Safety', retire:'Retirement / FI', scenarios:'Scenarios', settings:'Settings' };
+const V = {};
+
+V.dashboard = () => {
+  const sc = ui.scope, tx = monthTx(ui.month), inr = sc === 'INR';
+  const inc = stat(tx,'income',sc), exp = stat(tx,'expense',sc), net = sub(inc, exp), w = nw(sc);
+  const rate = inc.eur > 0 ? Math.round(net.eur/inc.eur*100) : 0;
+  const cats = Object.entries(expenseByCat(ui.month, sc)).sort((a,b) => b[1]-a[1]), max = cats.length ? cats[0][1] : 1;
+  const trackRow = (label, s, showInr) => { const i = stat(tx,'income',s), e = stat(tx,'expense',s), n = sub(i,e), x = nw(s);
+    return `<tr><td><strong>${label}</strong></td><td class="num">${D(i,showInr)}</td><td class="num">${D(e,showInr)}</td><td class="num ${cls(n)}">${D(n,showInr)}</td><td class="num">${D(x,showInr)}</td></tr>`; };
+  const em = emergency(), fi = fiCalc(), debtT = state.debts.reduce((a,d) => a + toEUR(d.balance, d.cur), 0);
+  return `
+  <div class="card"><form class="row">${monthPicker()}${scopeSel()}<span class="muted">Rate: 1 € = ${state.rate} ₹ (change in Settings)</span></form></div>
+  <div class="grid">
+    <div class="card stat"><div class="label">Income</div><div class="value good">${D(inc,inr)}</div></div>
+    <div class="card stat"><div class="label">Expenses</div><div class="value bad">${D(exp,inr)}</div></div>
+    <div class="card stat"><div class="label">Net · savings rate</div><div class="value ${cls(net)}">${D(net,inr)} <span class="muted">(${rate}%)</span></div></div>
+    <div class="card stat"><div class="label">Net worth</div><div class="value">${D(w,inr)}</div></div>
+  </div>
+  <div class="card"><h2>Tracks — this month (INR converted to € and added to the combined total)</h2><div class="scroll"><table>
+    <thead><tr><th>Track</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net</th><th class="num">Net worth</th></tr></thead><tbody>
+    ${trackRow('🇪🇺 EUR track','EUR',false)}${trackRow('🇮🇳 INR track','INR',true)}${trackRow('Σ Combined (€)','ALL',false)}
+    </tbody></table></div></div>
+  <div class="grid">
+    <div class="card stat"><div class="label">Emergency fund</div><div class="value">${em.months.toFixed(1)} / ${state.settings.emMonths} months</div><div class="bar ${em.months>=state.settings.emMonths?'ok':''}"><div style="width:${Math.min(100,em.target>0?em.cash/em.target*100:0)}%"></div></div></div>
+    <div class="card stat"><div class="label">Debts (total)</div><div class="value ${debtT>0?'bad':''}">${fmt(debtT)}</div></div>
+    <div class="card stat"><div class="label">Financial independence</div><div class="value">${fi.fiNum>0?Math.min(100,Math.round(fi.investable/fi.fiNum*100)):0}%</div><div class="muted">${fi.yearsToFI==null?'target not reached in 60y':'≈ '+fi.yearsToFI.toFixed(1)+' years to go (Base)'}</div></div>
+  </div>
+  ${(() => { const I = insights(ui.month), top = I.items.filter(i => i.kind === 'warn' || i.kind === 'save').slice(0, 3);
+      return top.length ? `<div class="card"><h2>💡 Top suggestions this month</h2>${top.map(insCard).join('')}<button class="btn secondary" type="button" data-goto="insights">See all insights</button></div>` : ''; })()}
+  <div class="card"><h2>Income vs expenses — last 6 months (€)</h2><div class="legend"><span><i style="background:#12805c"></i>Income</span><span><i style="background:#c0392b"></i>Expenses</span></div><canvas id="chart" aria-label="Income versus expenses chart"></canvas></div>
+  <div class="card"><h2>Spending by category (€)</h2>
+    ${cats.length ? cats.map(([c,v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span><span>${fmt(v)}</span></div><div class="bar"><div style="width:${v/max*100}%"></div></div></div>`).join('') : '<p class="muted">No expenses this month.</p>'}</div>`;
+};
+
+V.transactions = () => {
+  const tx = monthTx(ui.month).filter(t => inScope(t.cur)).sort((a,b) => b.date.localeCompare(a.date));
+  const today = localToday();
+  return `
+  <div class="card"><h2>Add transaction</h2>
+  <form class="row" data-form="tx">
+    <label>Date<input type="date" name="date" value="${today}" required></label>
+    <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+    <label>Category<input name="category" list="catlist" required placeholder="Food" data-catfor="type"></label>${catList()}
+    <label>Description<input name="desc"></label>
+    <label>Amount<input type="number" name="amount" step="0.01" min="0.01" required></label>
+    ${curSel()}
+    <label>Rate ₹ per € (INR only)<input type="number" name="rate" step="any" min="0.01" value="${state.rate}" style="width:90px"></label>
+    <button class="btn" type="submit">Add</button>
+  </form></div>
+  <div class="card"><form class="row">${monthPicker()}${scopeSel()}${rateBadge()}</form>
+  ${txByDay(tx)}</div>`;
+};
+
+// ---- latest EUR -> INR rate ------------------------------------------------------------------
+// Revolut has no public rate API (its website endpoint is undocumented and blocked for other sites), so the
+// European Central Bank reference rate is used (via frankfurter.dev, backup open.er-api.com). On weekdays Revolut's
+// rate is very close to it; type the exact Revolut figure in Settings if you prefer. Only the currency pair is sent.
+let rateBusy = null;                               // the running request, so a second click waits for it
+function fetchRate(manual) {
+  if (!rateBusy) rateBusy = doFetchRate(manual).finally(() => { rateBusy = null; });
+  return rateBusy;
+}
+async function doFetchRate(manual) {
+  const sources = [
+    ['ECB reference rate', 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=INR', j => ({ rate:j.rates && j.rates.INR, date:j.date })],
+    ['open.er-api.com', 'https://open.er-api.com/v6/latest/EUR', j => ({ rate:j.rates && j.rates.INR, date:j.time_last_update_utc ? new Date(j.time_last_update_utc).toISOString().slice(0, 10) : '' })]
+  ];
+  let err = '';
+  render();                                           // show "Updating…"
+  try {
+    for (const [name, url, pick] of sources) {
+      try {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+        const res = await fetch(url, { signal:ctl.signal, cache:'no-store', referrerPolicy:'no-referrer', credentials:'omit' }); clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const { rate, date } = pick(await res.json());
+        if (!(rate > 1 && rate < 10000)) throw new Error('no INR rate in reply');
+        state.rate = Math.round(rate * 100) / 100;
+        state.rateInfo = { source:name, date:date || '', fetched:Date.now() };
+        save(); render(); return;
+      } catch (e) { err = name + ': ' + e.message; }
+    }
+    state.rateInfo = Object.assign({}, state.rateInfo, { error:err, tried:Date.now() });
+    if (manual) alert('Could not get the latest rate (' + err + '). Are you offline? You can still type it in Settings.');
+    render();
+  } catch (e) { console.error(e); }
+}
+// refresh automatically when the stored rate is older than 12 hours (and not after a failed try in the last hour)
+function autoRate() {
+  const i = state.rateInfo || {};
+  if ((!i.fetched || Date.now() - i.fetched > 12 * 36e5) && !(i.tried && Date.now() - i.tried < 36e5)) fetchRate(false);
+}
+function rateBadge() {
+  const i = state.rateInfo || {};
+  const when = i.fetched ? `${esc(i.source)}${i.date ? ' for ' + esc(dayLabel(i.date)) : ''}` : 'entered manually';
+  return `<span class="muted" role="status">Rate: <strong>1 € = ${state.rate} ₹</strong> (${when})${i.error && (!i.fetched || i.tried > i.fetched) ? ' <span class="bad">· update failed</span>' : ''}</span>
+    <button class="btn secondary" type="button" data-rate-refresh>${rateBusy ? 'Updating…' : '↻ Get latest rate'}</button>`;
+}
+const bindRateBtn = root => root.querySelectorAll('[data-rate-refresh]').forEach(b => b.onclick = () => { b.textContent = 'Updating…'; b.disabled = true; fetchRate(true); });
+
+// ---- transactions list: one line per day -> purchases of that day -> categories / receipt items ----
+ui.open = ui.open || new Set();                   // which day / receipt rows are expanded (kept across re-renders)
+const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+const txAmt = t => `<span class="${t.type === 'income' ? 'good' : 'bad'}">${t.type === 'income' ? '+' : '−'}${fmt2(t.amount, t.cur)}</span>${t.cur === 'INR' ? ` <span class="muted">≈ ${fmt2(txEUR(t))}</span>` : ''}`;
+const sumLine = (exp, inc) => [exp ? `<span class="bad">−${fmt2(exp)}</span>` : '', inc ? `<span class="good">+${fmt2(inc)}</span>` : ''].filter(Boolean).join(' · ');
+function txByDay(tx) {
+  if (!tx.length) return '<p class="muted">No transactions this month.</p>';
+  const days = [];
+  tx.forEach(t => { const last = days[days.length - 1]; if (last && last.date === t.date) last.tx.push(t); else days.push({ date:t.date, tx:[t] }); });
+  return days.map(day => {
+    // purchases of the day: all category lines of one receipt belong together, other transactions stand alone
+    const groups = [];
+    day.tx.forEach(t => {
+      const m = /^rcpt:([^:]+):/.exec(t.id), k = m ? 'r:' + m[1] : 't:' + t.id;
+      let g = groups.find(x => x.key === k);
+      if (!g) groups.push(g = { key:k, rid:m ? m[1] : null, tx:[] });
+      g.tx.push(t);
+    });
+    const exp = day.tx.filter(t => t.type !== 'income').reduce((a, t) => a + txEUR(t), 0), inc = day.tx.filter(t => t.type === 'income').reduce((a, t) => a + txEUR(t), 0);
+    const names = [...new Set(groups.map(g => (g.tx[0].desc || g.tx[0].category).replace(/ \(receipt\)$/, '')))];
+    const dk = 'd:' + day.date;
+    return `<details class="day" data-open="${esc(dk)}"${ui.open.has(dk) ? ' open' : ''}>
+      <summary><strong class="dday">${esc(dayLabel(day.date))}</strong><span class="ddesc">${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` +${names.length - 4} more` : ''}</span>
+        <span class="muted">${groups.length} ${groups.length === 1 ? 'entry' : 'entries'}</span><span class="damt">${sumLine(exp, inc)}</span></summary>
+      <div class="dbody">${groups.map(g => g.rid ? receiptGroup(g) : plainTx(g.tx[0])).join('')}</div></details>`;
+  }).join('');
+}
+function plainTx(t) {
+  return `<div class="gline"><span class="gcat">${esc(t.category)}</span><span class="gdesc">${esc(t.desc)}${t.rec ? ' <span class="tag">↻ recurring</span>' : ''}</span><span class="gamt">${txAmt(t)}</span><span>${delBtn('transactions', t.id)}</span></div>`;
+}
+function receiptGroup(g) {
+  const r = state.receipts.find(x => x.id === g.rid), rk = 'r:' + g.rid;
+  const total = g.tx.reduce((a, t) => a + t.amount, 0), cur = g.tx[0].cur, cats = g.tx.map(t => t.category);
+  const store = (g.tx[0].desc || 'Receipt').replace(/ \(receipt\)$/, '');
+  const head = `<span class="gcat">${esc(cats.join(', '))}</span><span class="gdesc">🧾 ${esc(store)}${r ? ` <span class="muted">· ${r.items.length} item${r.items.length === 1 ? '' : 's'}</span>` : ''}</span><span class="gamt"><span class="bad">−${fmt2(total, cur)}</span>${cur === 'INR' ? ` <span class="muted">≈ ${fmt2(g.tx.reduce((a, t) => a + txEUR(t), 0))}</span>` : ''}</span>`;
+  const body = g.tx.map(t => {
+    const items = r ? r.items.filter(i => i.main === t.category) : [];
+    return `<div class="rcat"><div class="gline"><span class="gcat"><strong>${esc(t.category)}</strong></span><span class="gdesc muted">${items.length ? items.length + ' item' + (items.length === 1 ? '' : 's') : ''}</span><span class="gamt">${txAmt(t)}</span><span></span></div>
+      ${items.length ? `<ul class="ritems">${items.map(i => `<li><span>${esc(i.name)}${i.qty > 1 ? ' ×' + i.qty : ''} <span class="muted">· ${esc(i.sub)}</span></span><span>${fmt2(i.price, cur)}</span></li>`).join('')}</ul>` : ''}</div>`;
+  }).join('');
+  return `<details class="grp" data-open="${esc(rk)}"${ui.open.has(rk) ? ' open' : ''}><summary class="gline">${head}<span><button class="link" data-txrdelete="${esc(g.rid)}" aria-label="Delete this receipt">✕</button></span></summary>
+    <div class="gbody">${r ? `<div class="row redit"><label>Purchase date<input type="date" data-redit="${esc(r.id)}|date" value="${esc(r.date)}" required></label><label>Shop<input type="text" data-redit="${esc(r.id)}|store" value="${esc(r.store)}"></label><span class="muted">Wrong date? Change it here — the receipt moves to that day.</span></div>` : ''}${body}${r && r.billDiscount ? `<p class="muted">Whole-bill discount ${fmt2(r.billDiscount, cur)} already taken off (items ${fmt2(r.itemsTotal, cur)} → paid ${fmt2(r.total, cur)}).</p>` : ''}</div></details>`;
+}
+
+
+// =====================================================================
+//  INSIGHTS: simple, transparent rules over your own data -> suggestions
+//  Works per budget month (pay cycle), everything converted to €. Not financial advice.
+// =====================================================================
+const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+// recurring items still to come in budget month p after `from` (not yet generated)
+function recurringLeft(p, type, from) {
+  const [a, b] = periodRange(p); let sum = 0; const list = [];
+  state.recurring.filter(r => r.type === type).forEach(r => {
+    for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = shiftMonth(m, 1)) {
+      const d = scheduleDate(r.rule || 'day', r.day, m), id = 'rec:' + r.id + ':' + m;
+      if (d > from && d >= a && d <= b && m >= r.start && (!r.end || m <= r.end) && !state.skipRec.includes(id)) { const v = toEUR(r.amount, r.cur); sum += v; list.push({ r, d, v }); }
+    }
+  });
+  return { sum, list };
+}
+function periodFacts(p) {
+  const [a, b] = periodRange(p), today = localToday(), days = dayDiff(a, b) + 1;
+  const done = today > b ? days : today < a ? 0 : dayDiff(a, today) + 1, frac = done / days;
+  const tx = monthTx(p), exp = tx.filter(t => t.type === 'expense'), inc = tx.filter(t => t.type === 'income');
+  const sum = l => l.reduce((x, t) => x + txEUR(t), 0);
+  const byCat = {}; exp.forEach(t => byCat[t.category] = (byCat[t.category] || 0) + txEUR(t));
+  const fixedCats = new Set(state.recurring.filter(r => r.type === 'expense').map(r => r.category));
+  const varByCat = {}, varCnt = {}, cnt = {};
+  exp.forEach(t => cnt[t.category] = (cnt[t.category] || 0) + 1);
+  exp.filter(t => !t.rec).forEach(t => { varByCat[t.category] = (varByCat[t.category] || 0) + txEUR(t); varCnt[t.category] = (varCnt[t.category] || 0) + 1; });
+  return { p, a, b, today, days, done, frac, left:days - done, income:sum(inc), spent:sum(exp), fixedSpent:sum(exp.filter(t => t.rec)), varSpent:sum(exp.filter(t => !t.rec)), byCat, varByCat, varCnt, cnt, fixedCats, n:tx.length };
+}
+function insights(p = curPeriod()) {
+  const F = periodFacts(p), out = [], add = (kind, title, text, impact) => out.push({ kind, title, text, impact:impact || 0 });
+  const past = [1, 2, 3].map(i => periodFacts(shiftMonth(p, -i))).filter(x => x.n > 0);
+  const avg = (fn) => past.length ? past.reduce((x, q) => x + fn(q), 0) / past.length : null;
+  const target = (state.settings.saveTarget || 20) / 100;
+
+  // expected income / spending for the whole budget month
+  const recInc = recurringLeft(p, 'income', F.today), recExp = recurringLeft(p, 'expense', F.today);
+  let income = F.income + recInc.sum;
+  if (!(income > 0)) income = takeHomeEUR() > 0 ? takeHomeEUR() : (avg(q => q.income) || recMonthly('income'));
+  // Expected month total for a flexible category:
+  //  - everyday spending (3+ purchases now or usually): spent so far + your usual for the rest of the month
+  //    (without history: the current pace, once a quarter of the month is gone)
+  //  - occasional / one-off spending (a single big payment): just what was spent — a one-off is not a pace
+  const projCat = (now, usual, n, usualN) => {
+    if (F.frac >= 1) return now;
+    if (n >= 3 || usualN >= 3) return usual != null ? now + usual * (1 - F.frac) : F.frac >= 0.25 ? now / F.frac : now;
+    return now;
+  };
+  const allCats = new Set([...Object.keys(F.varByCat), ...past.flatMap(q => Object.keys(q.varByCat))]);
+  const catRows = [...allCats].map(c => {
+    const now = F.varByCat[c] || 0, usual = past.length ? avg(q => q.varByCat[c] || 0) : null, usualN = past.length ? avg(q => q.varCnt[c] || 0) : 0;
+    return { c, now, usual, proj:projCat(now, usual, F.varCnt[c] || 0, usualN) };
+  });
+  const varProj = catRows.reduce((x, r) => x + r.proj, 0);
+  const spendProj = F.fixedSpent + recExp.sum + varProj, saveProj = income - spendProj, saveGoal = income * target;
+
+  // 1. savings target
+  if (income > 0) {
+    if (saveProj >= saveGoal) add('good', `On track to save ${fmt(saveProj)} (${Math.round(saveProj / income * 100)}%)`, `That is above your ${Math.round(target * 100)}% target (${fmt(saveGoal)}). Move the extra ${fmt(saveProj - saveGoal)} to your emergency fund, a goal or investments early in the month so it does not get spent.`, saveProj - saveGoal);
+    else {
+      const allow = income - saveGoal - F.spent - recExp.sum;
+      if (F.left > 0 && allow > 0) add('save', `Spend at most ${fmt(allow / F.left)} a day to save ${Math.round(target * 100)}%`, `To put ${fmt(saveGoal)} aside this month, keep the rest of your flexible spending under ${fmt(allow)} for the next ${F.left} day${F.left === 1 ? '' : 's'}${recExp.sum ? ` (${fmt(recExp.sum)} of fixed payments still to come is already counted)` : ''}. At your current pace you would save ${fmt(Math.max(0, saveProj))}.`, saveGoal - saveProj);
+      else add('warn', saveProj >= 0 ? `Savings below target: about ${fmt(saveProj)} this month` : `Spending more than you earn: about ${fmt(-saveProj)} short`, `Income ${fmt(income)}, expected spending ${fmt(spendProj)}. The suggestions below show where the money goes compared with your usual months.`, saveGoal - saveProj);
+    }
+  }
+  // 2./3. category pace vs your own average (flexible spending only)
+  if (past.length) {
+    const rows = catRows;
+    rows.filter(r => r.usual < 5 && r.now >= 50).forEach(r => add('info', `New this month: ${r.c} ${fmt(r.now)}`, `Nothing in ${r.c} in your last ${past.length} budget month${past.length > 1 ? 's' : ''}. If it is a one-off that is fine; if it will repeat, add it as a recurring item or a budget so it is planned for.`, 0));
+    rows.filter(r => r.usual >= 5 && r.proj > r.usual * 1.15 && r.proj - r.usual >= 15).sort((x, y) => (y.proj - y.usual) - (x.proj - x.usual)).slice(0, 4)
+      .forEach(r => add('save', `Spend less on ${r.c}`, `${F.frac >= 1 ? 'Spent' : r.proj > r.now + 0.5 ? `${fmt(r.now)} so far, heading for` : 'Already'} ${fmt(r.proj)} this month, usually ${fmt(r.usual)}. Bringing it back to your usual level saves about ${fmt(r.proj - r.usual)} a month (${fmt((r.proj - r.usual) * 12)} a year).`, r.proj - r.usual));
+    if (F.frac >= 0.5) rows.filter(r => r.usual >= 30 && r.proj < r.usual * 0.8).sort((x, y) => (y.usual - y.proj) - (x.usual - x.proj)).slice(0, 2)
+      .forEach(r => add('good', `Less spent on ${r.c}`, `${fmt(r.proj)} this month against a usual ${fmt(r.usual)} — ${fmt(r.usual - r.proj)} saved. Keep it up.`, 0));
+  } else add('info', 'More history = better suggestions', 'Comparisons with your usual spending start once there is at least one earlier budget month with transactions.', 0);
+  // 4. budgets
+  Object.entries(state.budgets).forEach(([c, lim]) => {
+    const now = F.byCat[c] || 0, row = catRows.find(r => r.c === c), proj = F.fixedCats.has(c) || !row ? now : (F.byCat[c] || 0) - (F.varByCat[c] || 0) + row.proj;
+    if (now > lim) add('warn', `Budget for ${c} exceeded`, `${fmt(now)} spent of ${fmt(lim)} (${fmt(now - lim)} over). Anything more in ${c} this month comes out of your savings.`, now - lim);
+    else if (proj > lim * 1.02 && F.left > 0) add('warn', `${c} will go over budget at this pace`, `${fmt(now)} spent of ${fmt(lim)} with ${F.left} days to go — heading for ${fmt(proj)}. Stay under ${fmt((lim - now) / F.left)} a day to keep to it.`, proj - lim);
+  });
+  // 5. receipt details: sub-categories that went up, most bought items
+  const ri = rcptItems(p), rp = rcptItems(shiftMonth(p, -1));
+  if (ri.length) {
+    const g = l => { const o = {}; l.forEach(i => { const k = i.main + ' › ' + i.sub; (o[k] = o[k] || { v:0, items:{} }).v += i.eur; o[k].items[i.name] = (o[k].items[i.name] || 0) + 1; }); return o; };
+    const G = g(ri), P = g(rp);
+    Object.entries(G).filter(([k, x]) => P[k] && x.v > P[k].v * 1.3 && x.v - P[k].v >= 10).sort((x, y) => (y[1].v - P[y[0]].v) - (x[1].v - P[x[0]].v)).slice(0, 3)
+      .forEach(([k, x]) => add('save', `${k} up ${Math.round((x.v / P[k].v - 1) * 100)}%`, `${fmt(P[k].v)} last month → ${fmt(x.v)} this month (from your receipts). Mostly: ${Object.entries(x.items).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e[0]).join(', ')}.`, x.v - P[k].v));
+    const items = {}; ri.forEach(i => { const k = normName(i.name) || i.name.toLowerCase(); const o = items[k] = items[k] || { name:i.name, n:0, v:0 }; o.n += i.qty; o.v += i.eur; });
+    const top = Object.values(items).filter(o => o.n >= 3).sort((a, b) => b.v - a.v).slice(0, 3);
+    if (top.length) add('info', 'What you buy most', top.map(o => `${o.name} ×${o.n} (${fmt(o.v)})`).join(', ') + '. Bulk packs, own-brand or loyalty offers on these add up quickest.', 0);
+  }
+  // 6. eating out vs cooking
+  const eat = F.byCat['Eating out'] || 0, food = eat + (F.byCat['Groceries'] || 0) + (F.byCat['Food'] || 0);
+  if (eat >= 40 && food > 0 && eat / food > 0.3) add('save', 'Eating out is a big part of your food spending', `${fmt(eat)} of ${fmt(food)} on food this month (${Math.round(eat / food * 100)}%) went on eating out, takeaways and coffee. Halving it would save about ${fmt(eat / 2)} a month.`, eat / 2);
+  // 7. fixed costs
+  const fixed = recMonthly('expense');
+  if (income > 0 && fixed / income > 0.5) {
+    const big = state.recurring.filter(r => r.type === 'expense').map(r => ({ r, v:toEUR(r.amount, r.cur) })).sort((a, b) => b.v - a.v).slice(0, 3);
+    add('warn', `Fixed costs are ${Math.round(fixed / income * 100)}% of income`, `A common rule of thumb is to keep fixed costs (rent, bills, loans, subscriptions) at or below about 50%. Largest: ${big.map(x => `${x.r.desc || x.r.category} ${fmt(x.v)}`).join(', ')}. Switching provider or renegotiating one of these helps every month.`, fixed - income * 0.5);
+  }
+  const subs = state.recurring.filter(r => r.type === 'expense' && toEUR(r.amount, r.cur) <= 30);
+  if (subs.length >= 3) { const v = subs.reduce((a, r) => a + toEUR(r.amount, r.cur), 0); add('save', `${subs.length} small subscriptions: ${fmt(v)} a month`, `${subs.map(r => r.desc || r.category).join(', ')} — ${fmt(v * 12)} a year. Cancel the ones you no longer use.`, 0); }
+  // 8. emergency fund
+  const em = emergency();
+  if (em.target > 0 && em.cash < em.target) {
+    const gap = em.target - em.cash, per = Math.max(0, Math.min(gap / 12, saveProj > 0 ? saveProj * 0.5 : gap / 12));
+    add('save', `Emergency fund: ${em.months.toFixed(1)} of ${state.settings.emMonths} months`, state.accounts.some(a => a.bucket === 'Cash')
+      ? `${fmt(gap)} to go. Putting ${fmt(per)} a month into your savings account gets you there in about ${Math.ceil(gap / Math.max(per, 1))} months. Build this before investing.`
+      : 'No cash/savings account added yet — add it under Accounts (bucket “Cash”) so this can be tracked.', 0);
+  }
+  // 9. debts
+  const d = state.debts.filter(x => x.balance > 0 && x.apr >= 5).sort((a, b) => b.apr - a.apr)[0];
+  if (d) add('save', `Pay off ${d.name} first`, `It has the highest interest (${d.apr}% APR) and costs about ${fmt(toEUR(d.balance, d.cur) * d.apr / 100)} a year at the current balance. Any extra payment here is a guaranteed ${d.apr}% return.`, toEUR(d.balance, d.cur) * d.apr / 1200);
+  // 10. goals
+  const now = new Date(); let need = 0; const late = [];
+  state.goals.forEach(g => { const dt = new Date(g.date), months = Math.max(1, (dt.getFullYear() - now.getFullYear()) * 12 + dt.getMonth() - now.getMonth()); const rem = toEUR(Math.max(0, g.target - g.current), g.cur); if (rem > 0) { need += rem / months; late.push(`${g.name} ${fmt(rem / months)}`); } });
+  if (need > 0) add(saveProj >= need ? 'good' : 'warn', saveProj >= need ? `Your goals need ${fmt(need)} a month — covered` : `Your goals need ${fmt(need)} a month`, `${late.join(', ')}. ${saveProj >= need ? 'Your expected savings cover this.' : `Expected savings this month: ${fmt(Math.max(0, saveProj))}. Cut spending, move a goal date or lower a target.`}`, saveProj >= need ? 0 : need - Math.max(0, saveProj));
+  const order = { warn:0, save:1, good:2, info:3 };
+  out.sort((x, y) => order[x.kind] - order[y.kind] || y.impact - x.impact);
+  return { F, income, spendProj, saveProj, saveGoal, target, items:out };
+}
+const INS_ICON = { warn:'⚠️', save:'💶', good:'✅', info:'ℹ️' };
+const insCard = i => `<div class="ins ins-${i.kind}"><div class="ins-h"><span aria-hidden="true">${INS_ICON[i.kind]}</span> <strong>${esc(i.title)}</strong>${i.kind === 'save' && i.impact >= 1 ? `<span class="ins-amt">≈ ${fmt(i.impact)}/month</span>` : ''}</div><p>${esc(i.text)}</p></div>`;
+V.insights = () => {
+  const I = insights(ui.month), F = I.F, pct = I.income > 0 ? Math.max(0, Math.round(I.saveProj / I.income * 100)) : 0;
+  const groups = [['warn', 'Watch out'], ['save', 'Ways to save'], ['good', 'Going well'], ['info', 'Good to know']];
+  return `<div class="card"><form class="row">${monthPicker()}</form>
+    <div class="grid" style="margin-top:8px">
+      <div class="stat"><div class="label">Income (expected)</div><div class="value good">${fmt(I.income)}</div></div>
+      <div class="stat"><div class="label">Spent so far</div><div class="value bad">${fmt(F.spent)}</div><div class="muted">day ${F.done} of ${F.days}</div></div>
+      <div class="stat"><div class="label">Expected spending</div><div class="value">${fmt(I.spendProj)}</div><div class="muted">spent + payments still due + your usual rest-of-month spending</div></div>
+      <div class="stat"><div class="label">Expected savings</div><div class="value ${I.saveProj >= I.saveGoal ? 'good' : 'bad'}">${fmt(I.saveProj)} <span class="muted">(${pct}%)</span></div><div class="muted">target ${Math.round(I.target * 100)}% = ${fmt(I.saveGoal)}</div>
+        <div class="bar ${I.saveProj >= I.saveGoal ? 'ok' : ''}" aria-hidden="true"><div style="width:${Math.min(100, I.saveGoal > 0 ? Math.max(0, I.saveProj) / I.saveGoal * 100 : 0)}%"></div></div></div>
+    </div></div>
+    ${groups.map(([k, t]) => { const l = I.items.filter(i => i.kind === k); return l.length ? `<div class="card"><h2>${t}</h2>${l.map(insCard).join('')}</div>` : ''; }).join('')}
+    <p class="muted">Suggestions are worked out with simple rules from your own transactions, receipts, budgets, accounts, debts and goals (INR converted to €). They are a guide, not financial advice. Savings target: change it in Settings.</p>`;
+};
+
+V.recurring = () => {
+  const inc = recMonthly('income'), exp = recMonthly('expense');
+  return `
+  <div class="card"><h2>Add recurring item (salary, rent, subscriptions, SIP, family support…)</h2>
+  <p class="muted">Each item becomes a real transaction on its day of the month (and only then counts on the Dashboard). Day 31 in a shorter month = the last day. If “From” is this month and the day has already passed, this month's payment is added straight away — set “From” to next month if it should start later. A “From” in the past fills in the earlier months too. Deleting a generated transaction keeps it deleted.</p>
+  <form class="row" data-form="rec">
+    <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+    <label>Category<input name="category" list="catlist" required placeholder="Rent" data-catfor="type"></label>${catList()}
+    <label>Description<input name="desc"></label>
+    <label>Amount<input type="number" name="amount" step="0.01" min="0.01" required></label>${curSel()}
+    <label>When<select name="rule" data-rulefor="day">${Object.entries(SCHEDULES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+    <label>Day of month<input type="number" name="day" min="1" max="31" value="1" style="width:70px"></label>
+    <label>From<input type="month" name="start" value="${thisMonth()}" required></label>
+    <label>Until (optional)<input type="month" name="end"></label>
+    <button class="btn" type="submit">Add</button>
+  </form></div>
+  <div class="card"><h2>Monthly: income ${fmt(inc)} · expenses ${fmt(exp)} · free ${fmt(inc-exp)}</h2><div class="scroll"><table>
+  <thead><tr><th>Type</th><th>Category</th><th>Description</th><th class="num">Amount</th><th class="num">≈ EUR</th><th>When</th><th>From</th><th>Until</th><th></th></tr></thead><tbody>
+  ${state.recurring.map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.category)}</td><td>${esc(r.desc)}</td><td class="num">${fmt(r.amount,r.cur)}</td><td class="num">${fmt(toEUR(r.amount,r.cur))}</td><td>${esc(scheduleLabel(r))}</td><td>${esc(r.start)}</td><td>${esc(r.end||'—')}</td><td>${delBtn('recurring',r.id)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nothing yet.</td></tr>'}
+  </tbody></table></div></div>`;
+};
+
+V.budget = () => {
+  const spent = expenseByCat(ui.month, 'ALL'), rows = Object.entries(state.budgets);
+  const totalB = rows.reduce((a,[,v]) => a+v, 0), totalS = Object.values(spent).reduce((a,b) => a+b, 0);
+  return `
+  <div class="card"><h2>Set monthly budget</h2>
+  <form class="row" data-form="bud">
+    <label>Category<input name="category" list="catlist" required></label>${catList()}
+    <label>Monthly limit<input type="number" name="limit" min="0" step="1" required></label>${curSel()}
+    <button class="btn" type="submit">Save</button>
+  </form><p class="muted">Budgets are tracked in € (INR limits are converted at the current rate).</p></div>
+  <div class="card"><form class="row">${monthPicker()}</form>
+  <p class="muted">Budgeted: ${fmt(totalB)} · Spent: ${fmt(totalS)}</p>
+  ${rows.map(([c,lim]) => { const s = spent[c]||0, pct = lim > 0 ? s/lim*100 : 0;
+    return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><strong>${esc(c)}</strong>
+      <span class="${s>lim?'bad':''}">${fmt(s)} / ${fmt(lim)} <span class="muted">(≈ ${fmt(lim*state.rate,'INR')})</span> · ${Math.round(pct)}% <button class="link" data-del-bud="${esc(c)}" aria-label="Remove budget">✕</button></span></div>
+      <div class="bar ${s>lim?'over':''}"><div style="width:${Math.min(pct,100)}%"></div></div></div>`; }).join('') || '<p class="muted">No budgets yet.</p>'}</div>`;
+};
+
+V.accounts = () => {
+  const a = nw('ALL'), e = nw('EUR'), i = nw('INR'), yrs = state.plan.years, f = forecast(yrs), last = f.rows[f.rows.length-1];
+  return `
+  <div class="card"><h2>Add account / asset</h2>
+  <form class="row" data-form="acc">
+    <label>Name<input name="name" required placeholder="Savings / SIP / PPF"></label>
+    <label>Bucket<select name="bucket">${BUCKETS.map(b => `<option>${b}</option>`).join('')}</select></label>${curSel()}
+    <label>Balance<input type="number" name="balance" step="0.01" required></label>
+    <label>Expected return %/yr<input type="number" name="ret" step="0.1" value="0" style="width:90px"></label>
+    <label>Monthly contribution<input type="number" name="contrib" step="1" value="0" style="width:100px"></label>
+    <button class="btn" type="submit">Add</button>
+  </form><p class="muted">Cash bucket counts for the emergency fund; Investment + Retirement count as investable money for FI/scenarios. Debts live in the Debts tab and are subtracted automatically.</p></div>
+  <div class="card"><h2>Net worth: ${fmt(a.eur)} <span class="muted">(EUR track ${fmt(e.eur)} · INR track ${fmt(i.inr,'INR')} ≈ ${fmt(i.eur)})</span></h2>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Bucket</th><th>Cur</th><th class="num">Balance</th><th class="num">≈ EUR</th><th class="num">Return %</th><th class="num">Monthly +</th><th></th></tr></thead><tbody>
+  ${state.accounts.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.bucket)}</td><td>${esc(x.cur)}</td><td class="num">${inp('accounts',x.id,'balance',x.balance)}</td><td class="num">${fmt(toEUR(x.balance,x.cur))}</td>
+    <td class="num">${inp('accounts',x.id,'ret',x.ret,'num',65)}</td><td class="num">${inp('accounts',x.id,'contrib',x.contrib,'num',85)}</td><td>${delBtn('accounts',x.id)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No accounts yet.</td></tr>'}
+  </tbody></table></div>
+  <p><button class="btn secondary" id="snapBtn" type="button">Save net-worth snapshot for ${esc(ui.month)}</button> <span class="muted">Builds the history chart below.</span></p></div>
+  <div class="card"><h2>Net worth history (€)</h2>${legend(['Combined','EUR track','INR track (≈ €)'])}<canvas id="chart" aria-label="Net worth history"></canvas></div>
+  <div class="card"><h2>Forecast by track — ${yrs} years <span class="muted">(accounts grow with their return + contribution; debts amortise; today's FX rate held constant)</span></h2>
+  ${legend(['Net worth','EUR track','INR track (≈ €)'])}<canvas id="chart2" aria-label="Net worth forecast"></canvas>
+  <div class="scroll"><table><thead><tr><th>Year</th><th class="num">EUR track</th><th class="num">INR track (≈ €)</th><th class="num">Debts left</th><th class="num">Net worth</th></tr></thead><tbody>
+  ${f.rows.map(r => `<tr><td>${r.year}</td><td class="num">${fmt(r.eurT)}</td><td class="num">${fmt(r.inrT)}</td><td class="num">${fmt(r.debt)}</td><td class="num"><strong>${fmt(r.net)}</strong></td></tr>`).join('')}</tbody></table></div>
+  ${last ? `<h3>Per account in year ${yrs}</h3>${f.accs.map(x => `<div>${esc(x.a.name)}: <strong>${fmt(x.b,x.a.cur)}</strong>${x.a.cur==='INR'?` <span class="muted">≈ ${fmt(toEUR(x.b,'INR'))}</span>`:''}</div>`).join('')}` : ''}</div>`;
+};
+
+V.debts = () => {
+  const rInv = state.scenarios[0].rate, total = state.debts.reduce((a,d) => a + toEUR(d.balance,d.cur), 0);
+  return `
+  <div class="card"><h2>Add debt (loan, mortgage, credit card)</h2>
+  <form class="row" data-form="debt">
+    <label>Name<input name="name" required></label>${curSel()}
+    <label>Balance owed<input type="number" name="balance" min="0" step="0.01" required></label>
+    <label>Interest APR %<input type="number" name="apr" min="0" step="0.01" value="0" style="width:90px"></label>
+    <label>Monthly payment<input type="number" name="payment" min="0" step="0.01" required></label>
+    <label>Extra monthly (optional)<input type="number" name="extra" min="0" step="0.01" value="0" style="width:110px"></label>
+    <button class="btn" type="submit">Add</button>
+  </form></div>
+  <p><strong>Total debt: ${fmt(total)}</strong></p>
+  ${state.debts.map(d => { const c = debtCompare(d, rInv);
+    return `<div class="card"><div style="display:flex;justify-content:space-between"><h2>${esc(d.name)} <span class="tag">${esc(d.cur)}</span></h2>${delBtn('debts',d.id)}</div>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:10px">
+      <label>Balance${inp('debts',d.id,'balance',d.balance)}</label><label>APR %${inp('debts',d.id,'apr',d.apr,'num',70)}</label>
+      <label>Payment/mo${inp('debts',d.id,'payment',d.payment)}</label><label>Extra/mo${inp('debts',d.id,'extra',d.extra)}</label></div>
+    <p>Balance ${fmt(d.balance,d.cur)}${d.cur==='INR'?` <span class="muted">≈ ${fmt(toEUR(d.balance,'INR'))}</span>`:''}</p>
+    <p><strong>Minimum payments:</strong> debt-free in ${ym(c.base.months)}, total interest ${isFinite(c.base.interest)?fmt(c.base.interest,d.cur):'—'}</p>
+    ${d.extra>0 ? `<p><strong>With extra ${fmt(d.extra,d.cur)}/mo:</strong> debt-free in ${ym(c.fast.months)}, interest ${fmt(c.fast.interest,d.cur)}${isFinite(c.base.interest)?` (saves ${fmt(c.base.interest-c.fast.interest,d.cur)})`:''}</p>` : '<p class="muted">Enter an extra monthly amount to compare paying off faster vs investing.</p>'}
+    ${c.cmp ? `<p class="note">Over ${ym(c.cmp.H)}: paying the debt faster then investing the freed payment ends with <strong>${fmt(c.cmp.a,d.cur)}</strong>; investing the extra at ${rInv}%/yr (Base return) while paying the minimum ends with <strong>${fmt(c.cmp.b,d.cur)}</strong>. → ${c.cmp.a>=c.cmp.b?'paying off faster wins':'investing wins on paper (but with market risk)'}.</p>` : ''}
+    </div>`; }).join('')}`;
+};
+
+V.goals = () => {
+  const em = emergency(), pct = em.target > 0 ? Math.min(100, em.cash/em.target*100) : 0;
+  return `
+  <div class="card"><h2>Emergency fund</h2>
+  <p>Average monthly spending: <strong>${fmt(em.avg)}</strong> · target (${state.settings.emMonths} months): <strong>${fmt(em.target)}</strong> · cash on hand (Cash accounts): <strong>${fmt(em.cash)}</strong></p>
+  <div class="bar ${pct>=100?'ok':''}"><div style="width:${pct}%"></div></div>
+  <p class="muted">Covers ${em.months.toFixed(1)} months. ${em.cash>=em.target?'🎉 Target reached.':'Still needed: '+fmt(Math.max(0,em.target-em.cash))+'.'} Change the months in Settings.</p></div>
+  <div class="card"><h2>Add goal</h2>
+  <form class="row" data-form="goal">
+    <label>Name<input name="name" required placeholder="House deposit"></label>
+    <label>Target<input type="number" name="target" min="1" required></label>${curSel()}
+    <label>Saved so far<input type="number" name="current" min="0" value="0"></label>
+    <label>Target date<input type="date" name="date" required></label>
+    <button class="btn" type="submit">Add</button></form></div>
+  ${state.goals.map(g => {
+    const pct = Math.min(100, g.current/g.target*100), now = new Date(), d = new Date(g.date);
+    const months = Math.max(0, (d.getFullYear()-now.getFullYear())*12 + d.getMonth()-now.getMonth()), rem = Math.max(0, g.target-g.current), per = months > 0 ? rem/months : rem;
+    return `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${esc(g.name)} <span class="tag">${esc(g.cur||'EUR')}</span></h2>
+      <label style="flex-direction:row;align-items:center;gap:6px">Saved ${inp('goals',g.id,'current',g.current,'num',120)}</label></div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <p class="muted">${fmt(g.current,g.cur)} of ${fmt(g.target,g.cur)} (${Math.round(pct)}%) · due ${esc(g.date)} · ${rem===0?'🎉 reached!':`save <strong>${fmt(per,g.cur)}</strong>/month${g.cur==='INR'?` (≈ ${fmt(toEUR(per,'INR'))})`:''}`}
+      ${delBtn('goals',g.id)}</p></div>`; }).join('') || '<p class="muted">No goals yet.</p>'}`;
+};
+
+V.retire = () => {
+  const s = state.settings, f = fiCalc(), g = surplus();
+  return `
+  <div class="card"><h2>Retirement / financial independence</h2>
+  <form class="row" onsubmit="return false">
+    ${pf('settings.age','Current age',s.age,1)}${pf('settings.retireAge','Target retirement age',s.retireAge,1)}
+    ${pf('settings.fiSpend','Yearly spending needed in retirement (€, today\'s money)',s.fiSpend)}
+    ${pf('settings.swr','Safe withdrawal rate %',s.swr,0.1)}${pf('settings.inflation','Inflation %',s.inflation,0.1)}
+  </form><p class="muted">FI number = yearly spending ÷ withdrawal rate. Uses the "Base" scenario for growth. Not financial advice.</p></div>
+  <div class="grid">
+    <div class="card stat"><div class="label">FI number (today's €)</div><div class="value">${fmt(f.fiNum)}</div></div>
+    <div class="card stat"><div class="label">Investable now</div><div class="value">${fmt(f.investable)}</div></div>
+    <div class="card stat"><div class="label">Years to FI (Base)</div><div class="value">${f.yearsToFI==null?'>60':f.yearsToFI.toFixed(1)}</div><div class="muted">${f.yearsToFI!=null?'around age '+Math.round(s.age+f.yearsToFI):''}</div></div>
+    <div class="card stat"><div class="label">At age ${s.retireAge} (today's €)</div><div class="value ${f.atRetireReal!=null&&f.atRetireReal>=f.fiNum?'good':'bad'}">${f.atRetireReal==null?'—':fmt(f.atRetireReal)}</div></div>
+  </div>
+  <div class="card"><h2>What do I need to save?</h2>
+  <p>${f.needMonthly==null?'Set a retirement age above your current age.':`To reach your FI number by age ${s.retireAge} with the Base return (${f.sc.rate}%), you'd need to invest about <strong>${fmt(f.needMonthly)}</strong> per month (flat). Your Base scenario invests ${fmt(f.sc.monthly)}/month — ${f.sc.monthly>=f.needMonthly?'<span class="good">on track ✔</span>':'<span class="bad">a gap of '+fmt(f.needMonthly-f.sc.monthly)+'/month</span>'}.`}</p>
+  <p class="muted">Free cash per month from your income/recurring items: ${fmt(g.free)}.</p></div>
+  <div class="card"><h2>Base scenario vs FI number (today's €)</h2>${legend(['Projected (inflation-adjusted)','FI number'])}<canvas id="chart" aria-label="FI chart"></canvas></div>`;
+};
+
+V.scenarios = () => {
+  const years = state.plan.years, g = surplus();
+  const res = state.scenarios.map(sc => project(sc, years)), rows = res[0].rows;
+  return `
+  <div class="card"><h2>Setup</h2>
+  <form class="row" onsubmit="return false">
+    ${pf('plan.years','Years to project',state.plan.years,1)}
+    <label>Starting amount € (blank = investable accounts: ${fmt(investableEUR())})<input type="number" step="any" data-path="plan.start" value="${state.plan.start==null?'':esc(state.plan.start)}" style="width:150px"></label>
+  </form>
+  <div class="note">Income & tax → free cash: take-home ${fmt(g.income)}/mo ${g.fromSalary?'(from salary & tax in Settings)':'(from recurring income)'} − recurring expenses ${fmt(g.expenses)}/mo = <strong>${fmt(g.free)}/mo</strong> available to invest.
+  <button class="btn secondary" id="applySurplus" type="button">Use as Base monthly</button></div>
+  <div class="scroll"><table><thead><tr><th>Scenario</th><th class="num">Monthly €</th><th class="num">Return %</th><th class="num">Contribution growth %/yr</th><th class="num">Final (nominal)</th><th class="num">Final (today's €)</th></tr></thead><tbody>
+  ${state.scenarios.map((sc,i) => { const r = res[i].rows[res[i].rows.length-1] || {balance:0,real:0};
+    return `<tr><td>${inp('scenarios',sc.id,'name',sc.name,'text',120)}</td><td class="num">${inp('scenarios',sc.id,'monthly',sc.monthly)}</td><td class="num">${inp('scenarios',sc.id,'rate',sc.rate,'num',70)}</td>
+    <td class="num">${inp('scenarios',sc.id,'growth',sc.growth,'num',70)}</td><td class="num"><strong>${fmt(r.balance)}</strong></td><td class="num">${fmt(r.real)}</td></tr>`; }).join('')}
+  </tbody></table></div></div>
+  <div class="card"><h2>Scenario comparison (nominal €)</h2>${legend(state.scenarios.map(s => s.name))}<canvas id="chart" aria-label="Scenario comparison"></canvas></div>
+  <div class="card"><h2>Life events (house, child, career break, inheritance…)</h2>
+  <form class="row" data-form="event">
+    <label>Name<input name="name" required></label><label>Month<input type="month" name="date" value="${thisMonth()}" required></label>
+    <label>Direction<select name="dir"><option value="-1">Outflow (cost)</option><option value="1">Inflow</option></select></label>
+    <label>Amount<input type="number" name="amount" min="0.01" step="0.01" required></label>${curSel()}
+    <button class="btn" type="submit">Add</button></form>
+  <div class="scroll"><table><tbody>${state.events.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(e.date)}</td><td class="num ${e.amount>=0?'good':'bad'}">${fmt(e.amount,e.cur)}</td><td>${delBtn('events',e.id)}</td></tr>`).join('') || '<tr><td class="muted">No events.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h2>Year by year (nominal €)</h2><div class="scroll"><table><thead><tr><th>Year</th>${state.scenarios.map(s => `<th class="num">${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map((r,i) => `<tr><td>${r.year}</td>${res.map(x => `<td class="num">${fmt(x.rows[i].balance)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+};
+
+V.settings = () => {
+  const s = state.settings, th = takeHomeEUR();
+  return `
+  <div class="card"><h2>Exchange rate</h2>
+  <form class="row" onsubmit="return false">${pf('rate','1 € = ? ₹',state.rate,0.01)}${rateBadge()}</form>
+  <p class="muted">The latest rate is fetched automatically (European Central Bank reference rate, refreshed every 12 hours; only the currency pair EUR/INR is sent). Revolut has no public rate service, but on weekdays its rate is very close to this one — to use Revolut's exact figure, type it in the box. Changing the rate re-values accounts, debts, goals and forecasts. Past transactions keep the rate they were entered with.</p></div>
+  <div class="card"><h2>Budget month</h2>
+  <form class="row" onsubmit="return false">
+    <label>Count money by<select data-cycle="mode"><option value="calendar"${cycleOn() ? '' : ' selected'}>Calendar month (1st – last day)</option><option value="payday"${cycleOn() ? ' selected' : ''}>Pay cycle (starts on payday)</option></select></label>
+    ${cycleOn() ? `<label>Payday<select data-cycle="rule">${Object.entries(SCHEDULES).map(([k, v]) => `<option value="${k}"${s.cycle.rule === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+    ${s.cycle.rule === 'day' || s.cycle.rule === 'dayWk' ? `<label>Day<input type="number" min="1" max="31" data-cycle="day" value="${esc(s.cycle.day)}" style="width:70px"></label>` : ''}` : ''}
+  </form>
+  <p class="muted">${cycleOn() ? (() => { const p = curPeriod(), [a, b] = periodRange(p), [na, nb] = periodRange(shiftMonth(p, 1)), L = d => dayLabel(d);
+      return `Salary on payday pays for the <strong>next</strong> month, so everything from payday on — salary, rent, receipts, INR and EUR — counts for that month. Now: <strong>${esc(new Date(p + '-15').toLocaleDateString('en-IE', { month:'long', year:'numeric' }))}</strong> = ${esc(L(a))} – ${esc(L(b))}; next: ${esc(L(na))} – ${esc(L(nb))}. Transactions keep their real dates. Bank holiday moved your pay? Delete that month's generated salary and add it by hand on the real date.`; })()
+    : 'Every transaction counts for the calendar month of its date.'}</p></div>
+  <div class="card"><h2>Income & tax (yearly, used to estimate free cash)</h2>
+  <form class="row" onsubmit="return false">
+    ${pf('settings.grossEur','Gross salary € / year',s.grossEur)}${pf('settings.taxEur','Effective tax % (EUR income)',s.taxEur,0.1)}
+    ${pf('settings.grossInr','Gross income ₹ / year',s.grossInr)}${pf('settings.taxInr','Effective tax % (INR income)',s.taxInr,0.1)}
+  </form><p class="muted">Take-home ≈ <strong>${fmt(th)}</strong>/month (INR part converted). Leave at 0 to use recurring income items instead. Use an effective (average) tax rate — check your own tax situation.</p></div>
+  <div class="card"><h2>Safety & saving</h2><form class="row" onsubmit="return false">${pf('settings.emMonths','Emergency fund target (months of spending)',s.emMonths,1)}${pf('settings.saveTarget','Savings target (% of income)',s.saveTarget,1)}</form></div>
+  <div class="card"><h2>Where is my data?</h2><p class="muted">In this browser (localStorage) and, if you click <strong>Data file</strong> (Chrome/Edge), also in a JSON file you choose. Use Export regularly for backups. A copy of the old EUR-only version is in <code>index-v1-backup.html</code>.</p></div>`;
+};
+
+// =====================================================================
+//  CHARTS (plain canvas)
+// =====================================================================
+function setupCanvas(id='chart') {
+  const c = document.getElementById(id); if (!c) return null;
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = w*dpr; c.height = h*dpr; const ctx = c.getContext('2d'); ctx.scale(dpr,dpr);
+  return { ctx, w, h };
+}
+function axes(ctx, w, h, max, min=0) {
+  ctx.strokeStyle = '#e1e5ee'; ctx.fillStyle = '#667085'; ctx.font = '11px system-ui'; ctx.textAlign = 'right';
+  for (let i=0;i<=4;i++) { const y = 10 + (h-40)*(i/4), v = max - (max-min)*(i/4); ctx.beginPath(); ctx.moveTo(62,y); ctx.lineTo(w-10,y); ctx.stroke(); ctx.fillText(fmtCompact.format(v),57,y+4); }
+}
+function lineChart(series, labels, id='chart') {
+  const k = setupCanvas(id); if (!k) return; const {ctx,w,h} = k;
+  const all = series.flatMap(s => s.data);
+  if (!all.length) { ctx.fillStyle = '#667085'; ctx.fillText('No data yet.', 70, 40); return; }
+  let max = Math.max(...all), min = Math.min(0, ...all); if (max === min) max = min + 1;
+  axes(ctx, w, h, max, min);
+  const n = labels.length, X = i => 67 + (n>1 ? i/(n-1) : 0.5)*(w-82), Y = v => 10 + (h-40)*(1-(v-min)/(max-min));
+  series.forEach((s,si) => { ctx.strokeStyle = COLORS[si%COLORS.length]; ctx.lineWidth = 2; ctx.beginPath(); s.data.forEach((v,i) => i ? ctx.lineTo(X(i),Y(v)) : ctx.moveTo(X(i),Y(v))); ctx.stroke(); });
+  ctx.fillStyle = '#667085'; ctx.textAlign = 'center'; const step = Math.ceil(n/8); labels.forEach((l,i) => { if (i % step === 0) ctx.fillText(l, X(i), h-12); });
+}
+const CH = {
+  dashboard() {
+    const k = setupCanvas(); if (!k) return; const {ctx,w,h} = k, sc = ui.scope;
+    const months = Array.from({length:6}, (_,i) => shiftMonth(ui.month, i-5));
+    const data = months.map(m => ({ m, i:stat(monthTx(m),'income',sc).eur, e:stat(monthTx(m),'expense',sc).eur }));
+    const max = Math.max(1, ...data.flatMap(d => [d.i,d.e])); axes(ctx,w,h,max);
+    const gw = (w-77)/6, bw = gw/3, base = h-30, ch = h-40;
+    data.forEach((d,idx) => { const x = 67 + idx*gw;
+      ctx.fillStyle = '#12805c'; ctx.fillRect(x+bw*0.4, base-d.i/max*ch, bw, d.i/max*ch);
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(x+bw*1.4, base-d.e/max*ch, bw, d.e/max*ch);
+      ctx.fillStyle = '#667085'; ctx.textAlign = 'center'; ctx.fillText(d.m, x+gw/2-5, h-12); });
+  },
+  accounts() {
+    const keys = Object.keys(state.snapshots).sort();
+    lineChart([ {data:keys.map(k => state.snapshots[k].all)}, {data:keys.map(k => state.snapshots[k].eur)}, {data:keys.map(k => state.snapshots[k].inrEur)} ], keys);
+    const f = forecast(state.plan.years).rows, labels = f.map(r => 'Y'+r.year);
+    lineChart([ {data:f.map(r => r.net)}, {data:f.map(r => r.eurT)}, {data:f.map(r => r.inrT)} ], labels, 'chart2');
+  },
+  scenarios() {
+    const res = state.scenarios.map(sc => project(sc, state.plan.years));
+    lineChart(res.map(r => ({data:r.rows.map(x => x.balance)})), res[0].rows.map(r => 'Y'+r.year));
+  },
+  retire() {
+    const f = fiCalc(), yrs = Math.min(60, Math.max(10, f.yearsToFI ? Math.ceil(f.yearsToFI)+5 : 40));
+    const real = f.full.real.filter((_,i) => (i+1) % 12 === 0).slice(0, yrs);
+    lineChart([ {data:real}, {data:real.map(() => f.fiNum)} ], real.map((_,i) => 'Y'+(i+1)));
+  }
+};
+
+// =====================================================================
+//  RECEIPTS: OCR -> parse lines -> auto-categorise -> review -> save
+//  Pipeline: image -> (canvas clean-up) -> Tesseract OCR in the browser -> text
+//            text  -> parseReceipt() -> items {name, qty, price}
+//            item  -> classify() -> Main category › Sub-category (+ confidence)
+//  Nothing is uploaded: the image is processed locally. Only the OCR library and its
+//  English language data are downloaded (from a CDN) the first time you use it.
+// =====================================================================
+const TAXONOMY = {
+  'Groceries': {
+    'Meat & Fish': 'chicken chkn chick beef mince steak pork bacon sausage ham turkey lamb salmon tuna cod prawn fish fillet gammon chorizo salami burger meatball kebab haddock mackerel sardine brisket ribs drumstick thigh',
+    'Dairy & Eggs': 'milk butter cheese cheddar yogurt yoghurt yogurt cream egg mozzarella feta brie custard skyr kefir margarine paneer curd ghee halloumi parmesan',
+    'Fruit & Veg': 'apple banana orange grape strawberry blueberry raspberry berry berries strawberries blueberries raspberries cherries lemon lime avocado tomato potato onion carrot broccoli cucumber pepper lettuce salad spinach mushroom garlic ginger mango melon pear cabbage cauliflower courgette aubergine veg fruit fresh celery leek pumpkin sweetcorn peas coriander parsley basil kiwi pineapple cherry plum peach',
+    'Bakery': 'bread loaf baguette roll bagel croissant wrap pitta naan bun muffin cake doughnut sourdough toast brioche chapati roti paratha',
+    'Pantry': 'rice pasta spaghetti fusilli penne noodle flour sugar salt oil olive sauce ketchup mayo mayonnaise soup bean lentil chickpea cereal oats porridge muesli jam honey spread stock spice curry masala tinned canned tin passata pesto dal atta vinegar mustard gravy cornflakes basmati couscous',
+    'Frozen': 'frozen pizza chips fries nugget fingers waffle',
+    'Snacks & Sweets': 'crisps chocolate choc biscuit cookie sweet candy popcorn nuts snack haribo cadbury kitkat oreo wafer pringles doritos walkers',
+    'Drinks': 'water juice cola coke pepsi fanta sprite lemonade tea coffee squash soda beer wine cider vodka whisky gin lager prosecco drink energy smoothie',
+    'Other groceries': ''
+  },
+  'Household': {
+    'Cleaning': 'detergent bleach cleaner cleaning washing powder softener fairy dishwasher tablets sponge wipes polish bin mop scourer disinfectant febreze',
+    'Paper & Kitchen': 'tissue kitchen foil cling film parchment napkin',
+    'Home & Garden': 'bulb battery candle plant compost garden bedding pillow cushion towel mug plate cutlery hanger storage'
+  },
+  'Health & Beauty': {
+    'Personal care': 'shampoo conditioner soap shower toothpaste toothbrush deodorant razor lotion moisturiser sunscreen perfume makeup mascara lipstick tampon sanitary mouthwash floss',
+    'Pharmacy': 'paracetamol ibuprofen plasters vitamin vitamins medicine cough pills antihistamine'
+  },
+  'Baby & Kids': {
+    'Baby': 'nappy nappies diaper diapers baby formula',
+    'Toys & Games': 'toy lego puzzle doll barbie game playdoh figure teddy plush colouring crayons playset'
+  },
+  'Clothing': { 'Clothes': 'shirt tshirt jeans trousers dress socks jumper jacket coat shoes trainers underwear pants bra hoodie scarf gloves' },
+  'Electronics': { 'Electronics': 'cable charger headphones earphones usb phone laptop speaker adapter charger mouse keyboard' },
+  'Pet': { 'Pet supplies': 'cat dog pet kitten puppy litter' },
+  'Transport': {
+    'Fuel': 'petrol unleaded diesel fuel lpg adblue gasoline ulp',
+    'Car care': 'carwash screenwash antifreeze wiper wipers tyre tyres valet',
+    'Parking & tolls': 'parking toll tolls eflow'
+  },
+  'Eating out': {
+    'Restaurants & takeaway': 'meal combo menu starter starters dessert takeaway delivery tip tips gratuity service',
+    'Coffee & snacks': 'latte cappuccino americano espresso mocha frappe macchiato'
+  },
+  'Other': { 'Unsorted': '' }
+};
+// multi-word phrases beat single-word hits ("ice cream" is Frozen, not Dairy)
+const PHRASES = [
+  ['ice cream','Groceries','Frozen'], ['toilet roll','Household','Paper & Kitchen'], ['toilet paper','Household','Paper & Kitchen'],
+  ['kitchen roll','Household','Paper & Kitchen'], ['baby wipes','Baby & Kids','Baby'], ['peanut butter','Groceries','Pantry'],
+  ['hand wash','Health & Beauty','Personal care'], ['washing up','Household','Cleaning'], ['cat food','Pet','Pet supplies'],
+  ['dog food','Pet','Pet supplies'], ['bin bag','Household','Cleaning'], ['fish finger','Groceries','Frozen'], ['hot dog','Groceries','Meat & Fish'],
+  ['coconut milk','Groceries','Pantry'], ['soy milk','Groceries','Dairy & Eggs'], ['baby food','Baby & Kids','Baby'], ['bar soap','Health & Beauty','Personal care'], ['chopped tomato','Groceries','Pantry'], ['baking powder','Groceries','Pantry'], ['baby wipe','Baby & Kids','Baby'], ['old spice','Health & Beauty','Personal care'], ['deodorant','Health & Beauty','Personal care']
+];
+// shop name -> [display name, main category hint, optional sub-category]
+// Shops whose main is 'Eating out' put every line under Eating out (a "chicken burger" there is a meal, not groceries).
+const STORES = [
+  // fuel / forecourts (Ireland + UK)
+  [/circle\s*k/i,'Circle K','Transport','Fuel'], [/applegreen/i,'Applegreen','Transport','Fuel'], [/maxol/i,'Maxol','Transport','Fuel'],
+  [/texaco/i,'Texaco','Transport','Fuel'], [/top\s*oil/i,'Top Oil','Transport','Fuel'], [/\bemo\b/i,'Emo','Transport','Fuel'],
+  [/\besso\b/i,'Esso','Transport','Fuel'], [/\bshell\b/i,'Shell','Transport','Fuel'], [/\bbp\b/i,'BP','Transport','Fuel'], [/\binver\b/i,'Inver','Transport','Fuel'],
+  [/\bcerta\b/i,'Certa','Transport','Fuel'], [/great gas/i,'Great Gas','Transport','Fuel'], [/campus oil|amber service station/i,'Fuel station','Transport','Fuel'],
+  [/\bparking\b|apcoa|q-?park|easypark|payzone parking/i,'Parking','Transport','Parking & tolls'],
+  // eating out
+  [/mc\s*donald/i,'McDonald\'s','Eating out'], [/supermac/i,'Supermac\'s','Eating out'], [/burger\s*king/i,'Burger King','Eating out'],
+  [/\bkfc\b/i,'KFC','Eating out'], [/subway/i,'Subway','Eating out'], [/domino/i,'Domino\'s','Eating out'], [/apache/i,'Apache Pizza','Eating out'],
+  [/eddie rocket/i,'Eddie Rockets','Eating out'], [/four star pizza/i,'Four Star Pizza','Eating out'], [/nando/i,'Nando\'s','Eating out'],
+  [/boojum/i,'Boojum','Eating out'], [/zambrero/i,'Zambrero','Eating out'], [/abrakebabra/i,'Abrakebabra','Eating out'], [/bunsen/i,'Bunsen','Eating out'],
+  [/five guys/i,'Five Guys','Eating out'], [/wagamama/i,'Wagamama','Eating out'], [/pizza hut/i,'Pizza Hut','Eating out'], [/milano/i,'Milano','Eating out'],
+  [/just\s*eat/i,'Just Eat','Eating out'], [/deliveroo/i,'Deliveroo','Eating out'], [/uber\s*eats/i,'Uber Eats','Eating out'],
+  [/starbucks/i,'Starbucks','Eating out','Coffee & snacks'], [/\bcosta\b/i,'Costa','Eating out','Coffee & snacks'], [/insomnia/i,'Insomnia','Eating out','Coffee & snacks'],
+  [/butlers/i,'Butlers','Eating out','Coffee & snacks'], [/bewley/i,'Bewley\'s','Eating out','Coffee & snacks'], [/cafe\s*nero/i,'Caffè Nero','Eating out','Coffee & snacks'],
+  [/greggs/i,'Greggs','Eating out','Coffee & snacks'], [/frank\s*(and|&)\s*honest/i,'Frank and Honest','Eating out','Coffee & snacks'], [/tim hortons/i,'Tim Hortons','Eating out','Coffee & snacks'],
+  // supermarkets (more Irish names)
+  [/super\s*valu/i,'SuperValu','Groceries'], [/dunnes/i,'Dunnes Stores','Groceries'], [/\bm\s*&\s*s\b|marks\s*(and|&)\s*spencer/i,'M&S','Groceries'],
+  [/\bdaybreak\b/i,'Daybreak','Groceries'], [/\bgala\b/i,'Gala','Groceries'], [/londis/i,'Londis','Groceries'], [/\bmace\b/i,'Mace','Groceries'],
+  [/costcutter/i,'Costcutter','Groceries'], [/euro\s*giant/i,'EuroGiant','Household'], [/dealz|poundland/i,'Dealz','Household'], [/mr\s*price/i,'Mr Price','Household'],
+  [/lidl/i,'Lidl','Groceries'], [/aldi/i,'Aldi','Groceries'],
+  [/tesco/i,'Tesco','Groceries'], [/centra/i,'Centra','Groceries'], [/\bspar\b/i,'Spar','Groceries'], [/asda/i,'Asda','Groceries'],
+  [/sainsbury/i,'Sainsbury\'s','Groceries'], [/morrisons/i,'Morrisons','Groceries'], [/waitrose/i,'Waitrose','Groceries'], [/carrefour/i,'Carrefour','Groceries'],
+  [/reliance\s*(fresh|smart)?/i,'Reliance','Groceries'], [/d\s*-?\s*mart/i,'DMart','Groceries'], [/big\s*bazaar/i,'Big Bazaar','Groceries'],
+  [/ikea/i,'IKEA','Household'], [/dunelm/i,'Dunelm','Household'], [/b\s*&\s*q/i,'B&Q','Household'], [/homebase/i,'Homebase','Household'],
+  [/boots/i,'Boots','Health & Beauty'], [/superdrug/i,'Superdrug','Health & Beauty'], [/pharmacy|apotheke|chemist/i,'Pharmacy','Health & Beauty'],
+  [/smyths|entertainer|toys/i,'Toy shop','Baby & Kids'], [/primark/i,'Primark','Clothing'], [/h\s*&\s*m\b/i,'H&M','Clothing'], [/zara/i,'Zara','Clothing'],
+  [/mediamarkt|currys|saturn|argos/i,'Electronics shop','Electronics'], [/pets at home|zooplus/i,'Pet shop','Pet']
+];
+const KW = [];
+Object.entries(TAXONOMY).forEach(([main, subs]) => Object.entries(subs).forEach(([sub, words]) =>
+  words.split(/\s+/).filter(Boolean).forEach(w => KW.push({ w, main, sub }))));
+
+const R2 = x => Math.round(x * 100) / 100;
+const STOPWORDS = new Set(['tesco','lidl','aldi','finest','own','brand','the','and','with','of','organic','fresh','value','select','british','irish']);
+// normalise an item name: lower-case, drop digits/units/symbols/brand words
+function normName(s) {
+  return String(s).toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/)
+    .filter(t => t && !/^(kg|g|gr|ml|cl|l|ltr|pk|pack|x|pc|pcs)$/.test(t) && !STOPWORDS.has(t)).join(' ');
+}
+// Score each sub-category for every word of the name; the best sub-category wins.
+//  3 = exact word (singular/plural), 2 = prefix/compound match, +6 phrase, +1.5/each prior correction by you,
+//  +1 if the shop's usual category matches. A name you corrected before is remembered exactly.
+function classify(name, hint, hintSub) {
+  const key = normName(name);
+  if (!key) return hint ? shopDefault(hint, hintSub) : { main:'Other', sub:'Unsorted', conf:0, src:'none' };
+  const learned = state.learn.items[key];
+  if (learned) return { main:learned.main, sub:learned.sub, conf:1, src:'learned' };
+  if (hint === 'Eating out') {           // restaurants / takeaways / cafés: every line is eating out
+    const coffee = /\b(coffee|latte|cappuccino|americano|espresso|mocha|flat white|tea|hot chocolate|scone|croissant|muffin|cookie|pastry|frappe)\b/i.test(key);
+    return { main:'Eating out', sub: hintSub || (coffee ? 'Coffee & snacks' : 'Restaurants & takeaway'), conf:1, src:'shop' };
+  }
+  if (hint === 'Transport') {            // forecourt deli counter: food-to-go is eating out, not groceries
+    if (/\b(coffee|latte|cappuccino|americano|espresso|mocha|hot chocolate|tea)\b/.test(key)) return { main:'Eating out', sub:'Coffee & snacks', conf:1, src:'shop' };
+    if (/\b(roll|rolls|sandwich|wrap|panini|baguette|wedges|deli|breakfast|hot food|chicken fillet|sausage roll|soup)\b/.test(key)) return { main:'Eating out', sub:'Restaurants & takeaway', conf:1, src:'shop' };
+  }
+  const score = {};
+  key.split(' ').filter(t => t.length >= 2).forEach(t => {
+    const best = {};
+    KW.forEach(e => {
+      let v = 0;
+      if (t === e.w || t === e.w + 's' || t === e.w + 'es' || t + 's' === e.w) v = 3;
+      else if (t.length >= 4 && e.w.length >= 4 && (e.w.startsWith(t) || t.startsWith(e.w))) v = 2;
+      if (v) { const k = e.main + '|' + e.sub; if (v > (best[k] || 0)) best[k] = v; }
+    });
+    Object.entries(best).forEach(([k, v]) => score[k] = (score[k] || 0) + v);
+    const lt = state.learn.tokens[t];
+    if (lt) Object.entries(lt).forEach(([k, c]) => score[k] = (score[k] || 0) + Math.min(c, 3) * 1.5);
+  });
+  PHRASES.forEach(([p, m, s]) => { if (key.includes(p)) score[m + '|' + s] = (score[m + '|' + s] || 0) + 6; });
+  if (hint) Object.keys(score).forEach(k => { if (k.startsWith(hint + '|')) score[k] += 1; });
+  const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
+  if (!ranked.length || ranked[0][1] < 2) return hint ? shopDefault(hint, hintSub) : { main:'Other', sub:'Unsorted', conf:0, src:'none' };
+  const top = ranked[0][1], second = ranked[1] ? ranked[1][1] : 0, [main, sub] = ranked[0][0].split('|');
+  return { main, sub, conf: top >= 3 && top - second >= 2 ? 1 : (top - second >= 1 ? 0.6 : 0.3), src:'auto' };
+}
+
+// nothing recognised in the item name: fall back to what the shop usually sells (low confidence -> "check")
+function shopDefault(hint, hintSub) {
+  const subs = TAXONOMY[hint] ? Object.keys(TAXONOMY[hint]) : [];
+  if (!subs.length) return { main:'Other', sub:'Unsorted', conf:0, src:'none' };
+  const sub = hintSub && subs.includes(hintSub) ? hintSub : (hint === 'Groceries' ? 'Other groceries' : subs[0]);
+  return { main:hint, sub, conf:0.3, src:'shop' };
+}
+
+// ---- receipt date ----------------------------------------------------------------------
+// Looks at every line and scores each date it can read; the best one wins. Never guesses: no date -> ''.
+//  + a time on the same line ("26/11/2026 18:00") = the purchase timestamp
+//  - voucher expiry / "return by" / "valid until" dates, and dates in the future
+const MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
+function findReceiptDate(lines) {
+  const today = new Date(), todayStr = localToday();
+  const cands = [];
+  const add = (y, mo, d, line, idx) => {
+    if (y < 100) y += 2000;
+    if (!(y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCMonth() !== mo - 1) return;                       // 31/02 etc.
+    const iso = dt.toISOString().slice(0, 10);
+    let score = 0;
+    if (/\b\d{1,2}[:.]\d{2}(\s?[ap]m)?\b/i.test(line.replace(/\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/g, ''))) score += 3;
+    if (/\b(date|dated|datum|time)\b/i.test(line)) score += 2;
+    if (/expir|valid|until|return(s)? by|refund by|best before|use by|offer ends|ends|redeem|next visit/i.test(line)) score -= 6;
+    if (iso > todayStr) score -= 10;
+    if ((today - dt) / 864e5 > 3 * 365) score -= 2;
+    cands.push({ iso, score, idx });
+  };
+  lines.forEach((raw, idx) => {
+    // OCR often reads 0 as O and 1 as l/I/| inside numbers
+    const line = raw.replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, '0').replace(/(?<=\d)[Il|]|[Il|](?=\d)/g, '1');
+    let m;
+    const ymd = /\b(20\d{2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\b/g;           // 2026-11-26
+    while ((m = ymd.exec(line))) add(+m[1], +m[2], +m[3], line, idx);
+    const dmy = /\b(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{4}|\d{2})(?!\d)/g;     // 26/11/2026, 26.11.26, 26-11-2026
+    while ((m = dmy.exec(line))) {
+      let d = +m[1], mo = +m[2];
+      if (mo > 12 && d <= 12) [d, mo] = [mo, d];                     // US style 11/26/2026
+      add(+m[3], mo, d, line, idx);
+    }
+    const mon = '(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?';
+    const dMy = new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-\\/.]*' + mon + '[\\s\\-\\/.,]*(\\d{4}|\\d{2})\\b', 'gi');   // 26 Nov 2026, 26-NOV-26
+    while ((m = dMy.exec(line))) add(+m[3], MONTHS[m[2].toLowerCase()], +m[1], line, idx);
+    const Mdy = new RegExp('\\b' + mon + '\\s*(\\d{1,2})(?:st|nd|rd|th)?,?\\s*(\\d{4})\\b', 'gi');                      // Nov 26, 2026
+    while ((m = Mdy.exec(line))) add(+m[3], MONTHS[m[1].toLowerCase()], +m[2], line, idx);
+  });
+  if (!cands.length) return '';
+  cands.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  return cands[0].score > -6 ? cands[0].iso : '';                    // only expiry/future dates found -> ask
+}
+
+// ---- parse OCR text into store / date / total / items --------------------------------
+function parseReceipt(text) {
+  // drop OCR specks in front of a line ("~ TOTAL:", "| Card") so line-start checks like ^total still work; keep a leading minus
+  const lines = String(text).split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}£€₹$\-]+/u, '').trim()).filter(Boolean);
+  // unread: lines in the item area that look like an item/price but could not be turned into one (shown as a warning)
+  // billDiscounts: savings printed after the subtotal (vouchers etc.) that apply to the whole bill, not one item
+  const out = { store:'', hint:'', hintSub:'', date:null, total:null, items:[], unread:[], billDiscounts:[] };
+  for (const l of lines.slice(0, 10)) { const s = STORES.find(x => x[0].test(l)); if (s) { out.store = s[1]; out.hint = s[2]; out.hintSub = s[3] || ''; break; } }
+  if (!out.hint) {   // unknown shop: guess the kind of receipt from its wording
+    const all = lines.join(' ');
+    if (/\b(unleaded|diesel|petrol|pump\s*(no\.?)?\s*\d+|fuel)\b/i.test(all)) { out.hint = 'Transport'; out.hintSub = 'Fuel'; }
+    else if (/\b(table\s*(no\.?|#)?\s*\d+|covers?\s*:?\s*\d|server|waiter|waitress|service charge|gratuity|eat in|take ?away|dine in|restaurant|bistro|cafe|café|coffee shop|takeaway|chipper|pizzeria)\b/i.test(all)) out.hint = 'Eating out';
+  }
+  if (!out.store) { const f = lines.slice(0, 5).find(l => (l.match(/[A-Za-z]/g) || []).length >= 3); out.store = f ? f.slice(0, 40) : ''; }
+  // A price is "1.45" / "€1,45" / "-€1.00" / "1.00-". It may be followed by a 1-letter VAT code or a bit of OCR
+  // noise (e.g. a patterned background), but not by a unit ("1.04kg") or by a word ("€3.49 each").
+  // The right-most valid price on the line wins.
+  const PRICE_G = /(-)?\s*[£€₹$]?\s*(\d{1,5}[.,]\d{2})(?!\d)(\s*-(?!\s*[£€₹$]?\d))?/g;
+  const money = s => parseFloat(s.replace(',', '.'));
+  const findPrice = line => {
+    let best = null;
+    for (const m of line.matchAll(PRICE_G)) {
+      const rest = line.slice(m.index + m[0].length);
+      if (/^\s?[A-Za-z]{2}/.test(rest) || /[A-Za-z]{4,}/.test(rest)) continue;
+      best = m;
+    }
+    return best;
+  };
+  const totalRe = /(total to pay|balance due|amount due|grand total|total due|net total|total payable|^total\b|to pay|^sum\b|^amount\s*(eur|€)?\s*:?\s*[£€₹$]?\d|^bill total)/i;
+  const skipRe = /\b(visa|mastercard|maestro|amex|debit card|credit card|card payment|contactless|cash|change|tender|vat|gst|cgst|sgst|igst|tax|receipt|thank|welcome|cashier|till|terminal|merchant|auth|approved|items? sold|no\.? of items|number of items|\d+\s*items?|tel|phone|www|http|invoice|bill no|points|balance|rounding|round off|paid|payment|due)\b/i;
+  // If (almost) every price on this receipt carries a currency sign, a bare number is probably an OCR misread
+  // (e.g. "€1.00" read as "61.00") and is not trusted as an item price.
+  const priced = lines.map(findPrice).filter(Boolean), withSym = priced.filter(m => /[£€₹$]/.test(m[0])).length;
+  const needSym = priced.length >= 4 && withSym / priced.length >= 0.7;
+  let prev = null, pending = null, totalCand = null, afterSub = false;
+  const unread = l => { if (out.items.length && !out.unread.includes(l)) out.unread.push(l); };   // only once items have started
+  const priceLike = /[£€₹$]\s*\d|\d\s?[.,:]\s?\d{2}(?!\d)/;
+  const unitInfo = /\beach\b|\/\s*(kg|l|ltr)\b|@|\bper\b|%|^\s*\d+\s*(g|kg|ml|l|ltr|cl)\s*$/i;
+  lines.forEach(raw => {
+    const line = raw.replace(/(\d),(\d{3})(?=[.,]\d{2}(?!\d))/g, '$1$2');
+    const pm = findPrice(line); let price = pm ? money(pm[2]) * ((pm[1] || pm[3]) ? -1 : 1) : null;
+    // subtotal, also when OCR mangles the word ("Subtotg)", "Sub-tota1", "SUBT0TAL")
+    if (/sub\s*-?\s*tot/i.test(line) || /^sub\s*-?\s*t\w{2,4}\b/i.test(line) || similar(lineKey(line.replace(/[\d.,€£₹$:\-\s]+$/, '')), 'subtotal')) { prev = null; afterSub = true; return; }
+    if (totalRe.test(line) && !/saving|discount|vat|tax|item/i.test(line) && price != null) { if (totalCand == null) totalCand = Math.abs(price); prev = null; return; }
+    if (totalCand != null) return;                       // everything after the total is payment/VAT info
+    if (/(discount|offer|clubcard|promo|multibuy|coupon|saving|reduced|voucher|lidl plus|real rewards|value club|price ?match|\bdeal\b|you saved)/i.test(line) && price != null) {
+      if (prev && !/total/i.test(line)) prev.price = R2(prev.price - Math.abs(price));
+      else if (afterSub && price < 0) out.billDiscounts.push({ label:line.replace(/[-\s]*[£€₹$]?\s*\d+[.,]\d{2}.*$/, '').replace(/[:\s]+$/, ''), amount:Math.abs(price) });
+      return;
+    }
+    if (skipRe.test(line)) return;
+    let m;
+    if (prev && (m = line.match(/^(\d+)\s*[x×@]\s*[£€₹$]?\d+[.,]\d{2}/))) { prev.qty = Math.max(1, parseInt(m[1], 10)); return; }
+    // weighed item / fuel detail line: "0.532 kg @ 3.50/kg 1.86", "40.12 L @ 1.749 70.17" (name usually on the line above)
+    const unitLine = line.match(/^[£€₹$]?[\d.,]+\s*(kg|g|l|ltrs?|litres?)\b.*[x@]/i);
+    if (unitLine) {
+      const nm = pending || (/^l/i.test(unitLine[1]) ? 'Fuel' : null);
+      if (nm && price != null && price > 0) { prev = { name:nm, qty:1, price:R2(price) }; out.items.push(prev); }
+      pending = null; return;
+    }
+    if (price != null && needSym && !/[£€₹$]/.test(pm[0])) { unread(line); price = null; }   // probably a misread price
+    else if (price == null && priceLike.test(line) && !unitInfo.test(line)) unread(line);       // has something like a price we could not read
+    if (price == null) {
+      // a text-only line right after an item usually continues its name ("Ready To Eat" / "Mango"): use it for categorising
+      if (prev && (line.match(/\p{L}/gu) || []).length >= 3 && !/^\W*[£€₹$]?\d/u.test(line)) prev.more = ((prev.more || '') + ' ' + line).trim();
+      pending = (line.match(/[A-Za-z]/g) || []).length >= 3 ? line.replace(/[^\p{L}\p{N}%)\]]+$/u, '') : null;   // name line whose price is on the next line
+      return;
+    }
+    pending = null;
+    if (price < 0) { if (prev) prev.price = R2(prev.price + price); else unread(line); return; }     // refund/discount w/o keyword
+    if (price === 0) return;
+    if (price > 100000) { unread(line); return; }
+    let name = line.slice(0, pm.index).replace(/^[^\p{L}\p{N}]+/u, '').trim(), qty = 1;
+    if ((m = name.match(/\s*(\d+)\s*[x×@]\s*[£€₹$]?\d+[.,]\d{2}\s*$/))) { qty = parseInt(m[1], 10); name = name.slice(0, m.index).trim(); }
+    if ((m = name.match(/^(\d+)\s*[x×]\s+/))) { qty = parseInt(m[1], 10); name = name.slice(m[0].length); }
+    else if ((m = name.match(/^(\d{1,2})\s+(?=\p{L}|\d+\p{L})/u))) { qty = parseInt(m[1], 10); name = name.slice(m[0].length); }   // Tesco style "3 Chicken Fillets 10.47"
+    name = name.replace(/^\d{4,}\s+/, '').replace(/[^\p{L}\p{N}%)\]]+$/u, '').trim();
+    if ((name.match(/[A-Za-z]/g) || []).length < 3) { if (!unitInfo.test(line)) { if (!out.items.length) out.unread.push(line); else unread(line); } return; }   // price but no readable name
+    // a "price" equal to everything read so far is an unlabelled / misread subtotal, not a purchase
+    // (only for short names like "Subtotg)" so a real item that happens to cost the same is not dropped)
+    if (out.items.length >= 3 && name.split(/\s+/).length <= 2 && Math.abs(price - out.items.reduce((a, i) => a + i.price, 0)) < 0.02) { prev = null; afterSub = true; return; }
+    prev = { name, qty: Math.max(1, qty), price: R2(price) };
+    out.items.push(prev);
+  });
+  out.total = totalCand;
+  out.date = findReceiptDate(lines) || null;
+  out.dateFound = !!out.date;
+  return out;
+}
+
+// ---- image -> text ------------------------------------------------------------------
+let tessPromise = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tessPromise) tessPromise = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.integrity = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+    s.crossOrigin = 'anonymous';
+    s.onload = res;
+    s.onerror = () => { tessPromise = null; rej(new Error('Could not load the OCR library (are you offline?)')); };
+    document.head.appendChild(s);
+  });
+  return tessPromise;
+}
+// Find the receipt paper: the longest run of columns that are mostly paper-white.
+// Counting "how many pixels are paper-white" rather than averaging brightness keeps the edges of a slightly
+// tilted receipt (paper only in part of the column) and still drops a table / hand / placemat behind it.
+function paperBox(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data, g = i => d[i]*0.3 + d[i+1]*0.59 + d[i+2]*0.11;
+  const hist = new Uint32Array(256); let n = 0;
+  for (let i = 0; i < d.length; i += 4 * 7) { hist[g(i) | 0]++; n++; }
+  const pct = q => { let c = 0; for (let v = 0; v < 256; v++) { c += hist[v]; if (c >= n * q) return v; } return 255; };
+  const white = pct(0.95), dark = pct(0.10), thr = white - (white - dark) * 0.25;     // "paper" = close to the paper white
+  const col = new Float64Array(w);
+  let rows = 0;
+  for (let y = 0; y < h; y += 2) { rows++; for (let x = 0; x < w; x += 2) if (g((y * w + x) * 4) >= thr) col[x]++; }
+  for (let x = 0; x < w; x += 2) col[x] /= rows;
+  const run = (a, step, frac) => {
+    const v = []; for (let i = 0; i < a.length; i += step) v.push(a[i]);
+    const mx = Math.max(...v), mn = Math.min(...v), t = mn + (mx - mn) * frac;
+    let best = [0, a.length], bl = 0, s = -1;
+    for (let i = 0; i <= v.length; i++) {
+      if (i < v.length && v[i] >= t) { if (s < 0) s = i; }
+      else if (s >= 0) { if (i - s > bl) { bl = i - s; best = [s * step, i * step]; } s = -1; }
+    }
+    // ignore a "crop" that is tiny (bad detection) or when there is no real contrast (no background to remove)
+    return (mx - mn < 0.15 || bl * step < a.length * 0.25) ? [0, a.length] : best;
+  };
+  const [x0, x1] = run(col, 2, 0.35);
+  // rows are not cropped: the date / time is often the very last line, and text-free background above or
+  // below the receipt does no harm (it produces no price lines)
+  return { x:x0, y:0, w:Math.min(w, x1) - x0, h };
+}
+// The crop box is a rectangle, but a photographed receipt is often slightly tilted, so the box still holds a strip of
+// table at one side. Per band of rows, find where the paper actually starts and ends and paint the rest white.
+function whitenOutsidePaper(ctx, w, h) {
+  const id = ctx.getImageData(0, 0, w, h), d = id.data, g = i => d[i]*0.3 + d[i+1]*0.59 + d[i+2]*0.11;
+  const hist = new Uint32Array(256); let n = 0;
+  for (let i = 0; i < d.length; i += 4 * 7) { hist[g(i) | 0]++; n++; }
+  const pct = q => { let c = 0; for (let v = 0; v < 256; v++) { c += hist[v]; if (c >= n * q) return v; } return 255; };
+  const white = pct(0.95), thr = white - (white - pct(0.10)) * 0.25;
+  const B = 24, WIN = Math.max(12, Math.round(w / 80)), edges = [];
+  for (let y0 = 0; y0 < h; y0 += B) {
+    const y1 = Math.min(h, y0 + B), f = new Float64Array(w);
+    for (let y = y0; y < y1; y += 2) for (let x = 0; x < w; x++) if (g((y * w + x) * 4) >= thr) f[x]++;
+    const rowsN = Math.ceil((y1 - y0) / 2), pre = new Float64Array(w + 1);
+    for (let x = 0; x < w; x++) pre[x + 1] = pre[x] + f[x] / rowsN;
+    const win = x => (pre[Math.min(w, x + WIN)] - pre[x]) / (Math.min(w, x + WIN) - x);
+    let L = 0, R = w;
+    while (L < w - WIN && win(L) < 0.8) L++;                     // first mostly-white window from the left = paper edge
+    while (R > L + WIN && win(R - WIN) < 0.8) R--;               // and from the right
+    edges.push(R - L > w * 0.5 ? [L, R] : [0, w]);               // implausible (e.g. barcode band): leave alone
+  }
+  const med = (k, j) => { const v = edges.slice(Math.max(0, k - 2), k + 3).map(e => e[j]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  edges.forEach((_, k) => {
+    const L = med(k, 0), R = med(k, 1), y0 = k * B, y1 = Math.min(h, y0 + B);
+    if (L <= 0 && R >= w) return;
+    for (let y = y0; y < y1; y++) {
+      for (let x = 0; x < L; x++) { const i = (y * w + x) * 4; d[i] = d[i+1] = d[i+2] = 255; }
+      for (let x = R; x < w; x++) { const i = (y * w + x) * 4; d[i] = d[i+1] = d[i+2] = 255; }
+    }
+  });
+  ctx.putImageData(id, 0, 0);
+}
+// Even out the lighting: phone photos are often darker towards one end, so the paper there is grey, not white.
+// OCR then treats the whole grey area as "ink" and reads nothing (that is how the date line at the bottom of a
+// receipt got lost). Used for the date strips (see readDateStrips). Estimate the paper brightness per 32px block (a bright percentile, so the ink is ignored),
+// smooth it, and divide every pixel by it: paper becomes white everywhere, the ink stays dark.
+function flattenLight(ctx, w, h) {
+  const id = ctx.getImageData(0, 0, w, h), p = id.data, B = 32, gw = Math.ceil(w / B), gh = Math.ceil(h / B);
+  const grey = new Uint8ClampedArray(w * h);
+  for (let i = 0, j = 0; j < grey.length; i += 4, j++) grey[j] = p[i]*0.3 + p[i+1]*0.59 + p[i+2]*0.11;
+  const small = new ImageData(gw, gh), hist = new Uint32Array(256);
+  for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+    hist.fill(0); let n = 0;
+    const y1 = Math.min(h, (by + 1) * B), x1 = Math.min(w, (bx + 1) * B);
+    for (let y = by * B; y < y1; y += 2) for (let x = bx * B; x < x1; x += 2) { hist[grey[y * w + x]]++; n++; }
+    let c = 0, v = 255; for (let k = 255; k >= 0; k--) { c += hist[k]; if (c >= n * 0.1) { v = k; break; } }   // 90th percentile
+    const q = (by * gw + bx) * 4; small.data[q] = small.data[q + 1] = small.data[q + 2] = Math.max(v, 40); small.data[q + 3] = 255;
+  }
+  const sc = document.createElement('canvas'); sc.width = gw; sc.height = gh; sc.getContext('2d').putImageData(small, 0, 0);
+  const bc = document.createElement('canvas'); bc.width = w; bc.height = h;
+  const bctx = bc.getContext('2d', { willReadFrequently:true }); bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+  bctx.filter = 'blur(2px)'; bctx.drawImage(sc, 0, 0, w, h);                       // smooth background map at full size
+  const bg = bctx.getImageData(0, 0, w, h).data;
+  for (let i = 0, j = 0; j < grey.length; i += 4, j++) {
+    const r = grey[j] / Math.max(1, bg[i]);                                        // 1 = paper, < 1 = ink
+    const v = Math.max(0, Math.min(255, 255 - (1 - r) * 2.2 * 255)) | 0;           // stretch: faint ink becomes dark
+    p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+// scale to ~1800px wide, greyscale, crop to the paper and stretch contrast: helps OCR on phone photos
+function prepImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let sc = Math.min(3, Math.max(0.3, 1800 / img.width));
+      if (img.height * sc > 7000) sc = 7000 / img.height;
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      const ctx = c.getContext('2d', { willReadFrequently:true }); ctx.drawImage(img, 0, 0, c.width, c.height);
+      // crop to the white receipt paper: a patterned table/background otherwise turns into OCR junk on every line
+      const b = paperBox(ctx, c.width, c.height);
+      // after cropping, enlarge the paper itself to ~2000px wide so small receipt print is big enough for OCR
+      let s2 = Math.min(2.5, Math.max(1, 2000 / b.w)); if (b.h * s2 > 9000) s2 = Math.max(1, 9000 / b.h);
+      const o = document.createElement('canvas'); o.width = Math.round(b.w * s2); o.height = Math.round(b.h * s2);
+      const octx = o.getContext('2d', { willReadFrequently:true }); octx.imageSmoothingQuality = 'high';
+      octx.drawImage(c, b.x, b.y, b.w, b.h, 0, 0, o.width, o.height);
+      whitenOutsidePaper(octx, o.width, o.height);
+      const id = octx.getImageData(0, 0, o.width, o.height), p = id.data; let lo = 255, hi = 0;
+      for (let i = 0; i < p.length; i += 4) { const g = (p[i]*0.3 + p[i+1]*0.59 + p[i+2]*0.11) | 0; p[i] = g; if (g < lo) lo = g; if (g > hi) hi = g; }
+      const span = Math.max(1, hi - lo);
+      for (let i = 0; i < p.length; i += 4) { const g = Math.max(0, Math.min(255, ((p[i] - lo) * 255 / span) | 0)); p[i] = p[i+1] = p[i+2] = g; }
+      octx.putImageData(id, 0, 0); res(o);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read this image. Use JPG, PNG or WebP (iPhone HEIC is not supported).')); };
+    img.src = url;
+  });
+}
+const rcStatus = t => { const e = document.getElementById('rcStatus'); if (e) e.textContent = t; };
+// ---- several photos of one long receipt -> one text -----------------------------------
+// Photos usually overlap a little: the end of photo 1 is repeated at the top of photo 2. OCR reads the same line
+// slightly differently each time, so lines are compared fuzzily and the repeated block is dropped.
+const lineKey = l => String(l).toLowerCase().replace(/[^a-z0-9]/g, '');
+function similar(a, b) {
+  if (a === b) return true;
+  if (!a || !b || Math.abs(a.length - b.length) > Math.max(a.length, b.length) * 0.3) return false;
+  let prev = Array.from({ length:b.length + 1 }, (_, i) => i);                       // Levenshtein distance
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length] <= Math.max(a.length, b.length) * 0.25;
+}
+function joinParts(parts) {
+  let lines = [];
+  parts.forEach(t => {
+    const next = String(t).split(/\r?\n/).filter(l => l.trim());
+    if (!lines.length) { lines = next; return; }
+    const tail = lines.slice(-25), off = lines.length - tail.length;
+    let cut = 0, keep = lines.length;
+    for (let j = 0; j < Math.min(next.length, 25) && !cut; j++) {
+      const kj = lineKey(next[j]); if (kj.length < 6) continue;
+      for (let p = 0; p < tail.length; p++) {
+        if (!similar(kj, lineKey(tail[p]))) continue;
+        let ok = 1, last = 0;
+        for (let k = 1; p + k < tail.length && j + k < next.length; k++) if (similar(lineKey(next[j + k]), lineKey(tail[p + k]))) { ok++; last = k; }
+        const span = tail.length - p, after = span - 1 - last;  // lines of the previous photo after the last matching line
+        // those (at most 3) are usually cut in half at the photo edge: drop them and keep the clean copy from the next photo
+        if (ok >= Math.ceil((span - Math.min(after, 3)) * 0.6) && after <= 3) { keep = off + p + last + 1; cut = j + last + 1; break; }
+      }
+    }
+    lines = lines.slice(0, keep).concat(next.slice(cut));
+  });
+  return lines.join('\n');
+}
+// Re-read the bottom (and top) strip of the receipt several ways and collect the dates found.
+async function readDateStrips(worker, bottomCv, topCv) {
+  const strip = (cv, frac, scale, top) => {
+    // even out the light on the strip itself first, then add the white margin (doing it the other way round makes
+    // the margin the "paper white" and the real paper dark again)
+    const sh = Math.round(cv.height * frac), s = document.createElement('canvas'), m = 60;
+    s.width = Math.round(cv.width * scale); s.height = Math.round(sh * scale);
+    const sx = s.getContext('2d', { willReadFrequently:true }); sx.imageSmoothingQuality = 'high';
+    sx.drawImage(cv, 0, top ? 0 : cv.height - sh, cv.width, sh, 0, 0, s.width, s.height);
+    flattenLight(sx, s.width, s.height);
+    const c = document.createElement('canvas'); c.width = s.width + 2 * m; c.height = s.height + 2 * m;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(s, m, m); return c;
+  };
+  const tries = [[bottomCv, 0.03, 1, false, 6], [bottomCv, 0.03, 1, false, 11], [bottomCv, 0.03, 1.5, false, 11], [bottomCv, 0.05, 1, false, 11],
+                 [topCv, 0.12, 1, true, 11], [topCv, 0.12, 1, true, 6]];
+  const found = {};
+  for (const [cv, frac, scale, top, psm] of tries) {
+    if (top && Object.keys(found).length) break;                       // the bottom already gave a date
+    await worker.setParameters({ tessedit_pageseg_mode:String(psm) });
+    const { data } = await worker.recognize(strip(cv, frac, scale, top));
+    const d = findReceiptDate(data.text.split(/\r?\n/)); if (d) found[d] = (found[d] || 0) + 1;
+  }
+  return Object.keys(found).sort();
+}
+// read one or more photos (in file-name order: IMG_0001 before IMG_0002) and start / extend the draft
+async function ocrFiles(fileList, append) {
+  const curEl = document.getElementById('rcCur'), cur = append && ui.draft ? ui.draft.cur : (curEl ? curEl.value : 'EUR');
+  const files = [...fileList].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }));
+  if (!files.length) return;
+  if (files.some(f => !f.type.startsWith('image/'))) { rcStatus('Please choose images only (JPG, PNG, WebP). For PDFs, take a screenshot or paste the text below.'); return; }
+  const n = files.length, tag = i => n > 1 ? `Photo ${i + 1} of ${n}: ` : '';
+  let i = 0;
+  try {
+    rcStatus('Loading OCR engine (first use downloads ~10 MB)…'); await loadTesseract();
+    const worker = await Tesseract.createWorker('eng', 1, { logger: m => { if (m.status) rcStatus(tag(i) + m.status + (typeof m.progress === 'number' ? ' ' + Math.round(m.progress * 100) + '%' : '')); } });
+    const texts = [], canvases = [], prev = append && ui.draft ? ui.draft : null;
+    let joined, dateChoices = [];
+    try {
+      await worker.setParameters({ tessedit_pageseg_mode:'6', preserve_interword_spaces:'1' });
+      for (i = 0; i < n; i++) {
+        rcStatus(tag(i) + 'preparing image…');
+        const cv = await prepImage(files[i]); canvases.push(cv);
+        const { data } = await worker.recognize(cv);
+        texts.push(data.text);
+      }
+      joined = joinParts(prev ? [prev.raw, ...texts] : texts);
+      // The date/time line is usually the very last (or first) line, next to a barcode or logo that confuses the
+      // page layout, and is often at the edge of the photo. If the main pass found no date, re-read just those strips
+      // in several ways (light evened out, white margin). One consistent answer -> use it; different answers ->
+      // offer them as choices instead of guessing.
+      if (!findReceiptDate(joined.split(/\r?\n/)) && !(prev && prev.dateEdited)) {
+        rcStatus('Looking for the receipt date…');
+        dateChoices = await readDateStrips(worker, canvases[canvases.length - 1], canvases[0]);
+        await worker.setParameters({ tessedit_pageseg_mode:'6', preserve_interword_spaces:'1' });
+      }
+    } finally { await worker.terminate(); }
+    startDraft(joined, cur, prev);
+    if (ui.draft && !ui.draft.date && dateChoices.length === 1) { ui.draft.date = dateChoices[0]; ui.draft.dateFound = true; }
+    else if (ui.draft && !ui.draft.date && dateChoices.length > 1) ui.draft.dateChoices = dateChoices;
+    if (ui.draft) ui.draft.photos = (prev ? prev.photos || 1 : 0) + n;
+    rcStatus(''); render();
+  } catch (e) { rcStatus('Failed' + (n > 1 ? ' on photo ' + (i + 1) : '') + ': ' + e.message + ' — you can paste the receipt text below instead.'); }
+}
+const ocrFile = file => ocrFiles([file]);
+
+// ---- draft (review before saving) -----------------------------------------------------
+// Whole-bill discounts (vouchers, coupons) printed after the subtotal: choose the combination that explains the gap
+// between the items and the total paid. Summary lines ("Savings" = promotions + coupons) never fit, so they drop out.
+function pickBillDiscount(sum, total, list) {
+  const diff = total == null ? 0 : R2(sum - total);
+  if (diff < 0.02 || !list || !list.length) return { amount:0, label:'' };
+  // closest combination; allow a small mismatch because an OCR-misread price elsewhere shifts the gap a little
+  const L = list.slice(0, 8), tol = Math.max(0.1, diff * 0.1); let best = { amount:0, label:'', off:Infinity };
+  for (let mask = 1; mask < (1 << L.length); mask++) {
+    const pick = L.filter((_, i) => mask & (1 << i)), a = R2(pick.reduce((x, b) => x + b.amount, 0)), off = Math.abs(diff - a);
+    if (off <= tol && off < best.off) best = { amount:a, label:pick.map(b => b.label || 'discount').join(' + '), off };
+  }
+  return { amount:best.amount, label:best.label };
+}
+// prev: the draft being extended with another photo; your category corrections and edited fields are kept
+function startDraft(text, cur, prev) {
+  const p = parseReceipt(text), fixed = {};
+  if (prev) prev.items.filter(i => i.userSet).forEach(i => fixed[normName(i.name)] = i.key);
+  const items = p.items.map(it => {
+    const k = fixed[normName(it.name)];
+    if (k) return { name:it.name, qty:it.qty, price:it.price, key:k, conf:1, src:'you', userSet:true };
+    const c = classify(it.more ? it.name + ' ' + it.more : it.name, p.hint, p.hintSub);
+    return { name:it.name, qty:it.qty, price:it.price, key:c.main + '|' + c.sub, conf:c.conf, src:c.src, userSet:false };
+  });
+  const bd = pickBillDiscount(R2(items.reduce((a, i) => a + i.price, 0)), p.total, p.billDiscounts);
+  ui.draft = {
+    raw:text, store:p.store, hint:p.hint, hintSub:p.hintSub, unread:p.unread, billDiscounts:p.billDiscounts, dateFound:p.dateFound,
+    cur:cur || 'EUR', date:p.date || '', total:p.total, billDisc:bd.amount, billDiscLabel:bd.label, items
+  };
+  if (prev) {                                     // keep what you typed in the header fields
+    if (prev.storeEdited) { ui.draft.store = prev.store; ui.draft.storeEdited = true; }
+    if (prev.dateEdited) { ui.draft.date = prev.date; ui.draft.dateFound = true; ui.draft.dateEdited = true; }
+  }
+  render();
+}
+// what will be saved: the receipt total (what you paid); otherwise items minus the whole-bill discount
+const draftSums = d => {
+  const sum = R2(d.items.reduce((a, i) => a + num(i.price), 0)), disc = R2(num(d.billDisc));
+  const net = R2(sum - disc), paid = d.total != null ? R2(d.total) : net;
+  return { sum, disc, net, paid, gap:R2(net - paid) };
+};
+const catKeys = () => { const k = []; Object.entries(TAXONOMY).forEach(([m, s]) => Object.keys(s).forEach(x => k.push(m + '|' + x))); return k; };
+const catOpts = sel => Object.entries(TAXONOMY).map(([m, s]) =>
+  `<optgroup label="${esc(m)}">${Object.keys(s).map(x => `<option value="${esc(m + '|' + x)}"${m + '|' + x === sel ? ' selected' : ''}>${esc(m)} › ${esc(x)}</option>`).join('')}</optgroup>`).join('');
+// Everything the user should double-check before saving. Each entry: { level:'bad'|'warn', html }.
+function draftWarnings(d) {
+  const w = [], cur = d.cur, { sum, disc, net, gap } = draftSums(d);
+  if (d.unread && d.unread.length) w.push({ level:'bad', html:`<strong>${d.unread.length} line${d.unread.length > 1 ? 's' : ''} on the receipt could not be read.</strong> Compare with your receipt and add anything missing with “+ Add item”:<ul>${d.unread.map(l => `<li><code>${esc(l)}</code></li>`).join('')}</ul>` });
+  if (!d.items.length) w.push({ level:'bad', html:'<strong>No items could be read from this image.</strong> Try a sharper, flat photo on a plain background, or paste the text instead.' });
+  if (d.total == null) w.push({ level:'warn', html:'<strong>Receipt total not found</strong>, so it cannot be checked whether every item was read. Type the total from the receipt into “Receipt total”.' });
+  else if (Math.abs(gap) >= 0.02) {
+    const start = disc ? `Items ${fmt2(sum, cur)} − whole-bill discount ${fmt2(disc, cur)} = ${fmt2(net, cur)}` : `Items add up to ${fmt2(sum, cur)}`;
+    w.push(gap > 0
+      ? { level:'bad', html:`<strong>${start}, but you paid ${fmt2(d.total, cur)} — ${fmt2(gap, cur)} too much.</strong> A price was probably misread, or a discount was not found (enter it under “Whole-bill discount”). If you save as it is, the items are reduced proportionally so the saved amount is exactly what you paid.` }
+      : { level:'bad', html:`<strong>${start}, but you paid ${fmt2(d.total, cur)} — ${fmt2(-gap, cur)} is missing.</strong> An item was probably not read: add it with “+ Add item”. If you save as it is, ${fmt2(-gap, cur)} is saved as “Unread items” (Other) so the saved amount is exactly what you paid.` });
+  }
+  if (!d.date && d.dateChoices && d.dateChoices.length) w.push({ level:'bad', html:`<strong>The date on the receipt is hard to read.</strong> Which one is it? ${d.dateChoices.map(x => `<button class="btn secondary" type="button" data-datepick="${esc(x)}">${esc(dayLabel(x))}</button>`).join(' or ')} — or type it in the Date field above.` });
+  else if (!d.date) w.push({ level:'bad', html:'<strong>No date could be read from the receipt.</strong> Please enter the date of the receipt (field highlighted above) — it is needed to put the spending in the right month.' });
+  const low = d.items.filter(i => !i.userSet && i.conf < 1).length;
+  if (low) w.push({ level:'warn', html:`${low} item${low > 1 ? 's are' : ' is'} marked <span class="tag warn">check</span>: the category is a guess.` });
+  return w;
+}
+function saveDraft() {
+  const d = ui.draft; if (!d) return;
+  const dEl = document.querySelector('[data-rd="date"]');
+  if (dEl && plausibleDate(dEl.value) && dEl.value !== d.date) { d.date = dEl.value; d.dateEdited = true; }   // typed, not yet committed
+  if (!plausibleDate(d.date)) {
+    alert('Please enter the full date of the receipt (day, month and a year from 2000 on) before saving.');
+    const el = document.querySelector('[data-rd="date"]'); if (el) el.focus();
+    return;
+  }
+  const serious = draftWarnings(d).filter(x => x.level === 'bad' && d.items.length);
+  if (serious.length && !confirm('This receipt still has ' + serious.length + ' warning' + (serious.length > 1 ? 's' : '') + ' (unread lines or totals that do not match). Save anyway?')) return;
+  const items = d.items.filter(i => i.name.trim() && num(i.price) !== 0).map(i => { const [main, sub] = i.key.split('|'); return { name:i.name.trim(), qty:Math.max(1, num(i.qty) || 1), price:R2(num(i.price)), main, sub, userSet:!!i.userSet }; });
+  if (!items.length) { alert('No items to save.'); return; }
+  // Save exactly what was paid. Whole-bill discounts (and any unexplained surplus) are spread over the items in
+  // proportion to their price; a shortfall (unread items) is kept as its own line so nothing is lost.
+  const sum = R2(items.reduce((a, i) => a + i.price, 0)), disc = R2(num(d.billDisc));
+  const paid = d.total != null ? R2(d.total) : R2(sum - disc);
+  if (paid <= 0) { alert('The amount paid must be more than 0.'); return; }
+  if (sum > paid + 0.005) {
+    const pos = items.filter(i => i.price > 0), base = R2(pos.reduce((a, i) => a + i.price, 0)), cut = R2(sum - paid);
+    pos.forEach(i => { i.listPrice = i.price; i.price = R2(i.price - cut * i.price / base); });
+    const left = R2(paid - items.reduce((a, i) => a + i.price, 0));          // rounding cents -> biggest item
+    if (left) { const big = pos.reduce((a, b) => b.price > a.price ? b : a); big.price = R2(big.price + left); }
+  } else if (sum < paid - 0.005) items.push({ name:'Unread items (difference to receipt total)', qty:1, price:R2(paid - sum), main:'Other', sub:'Unsorted', userSet:false });
+  if (state.receipts.some(r => r.store === d.store && r.date === d.date && Math.abs(r.total - paid) < 0.005) && !confirm('A receipt with the same shop, date and total is already saved. Save it again?')) return;
+  const id = uid(), rate = state.rate;
+  state.receipts.push({ id, store:d.store.trim() || 'Receipt', date:d.date, cur:d.cur, rate, total:paid, itemsTotal:sum, billDiscount:disc,
+    items:items.map(i => ({ name:i.name, qty:i.qty, price:i.price, ...(i.listPrice != null ? { listPrice:i.listPrice } : {}), main:i.main, sub:i.sub })) });
+  // teach the categoriser from the corrections you made
+  items.filter(i => i.userSet).forEach(i => {
+    const k = normName(i.name); if (!k) return;
+    state.learn.items[k] = { main:i.main, sub:i.sub };
+    k.split(' ').filter(t => t.length >= 3).forEach(t => { const o = state.learn.tokens[t] = state.learn.tokens[t] || {}; o[i.main + '|' + i.sub] = (o[i.main + '|' + i.sub] || 0) + 1; });
+  });
+  // one expense transaction per main category, so Dashboard / Budget pick it up
+  const by = {}; items.forEach(i => by[i.main] = R2((by[i.main] || 0) + i.price));
+  Object.entries(by).forEach(([main, amount]) => { if (amount > 0) state.transactions.push({ id:'rcpt:' + id + ':' + main, date:d.date, type:'expense', category:main, desc:(d.store.trim() || 'Receipt') + ' (receipt)', amount, cur:d.cur, rate }); });
+  ui.month = periodOf(d.date); ui.draft = null; save(); render();
+}
+
+// ---- analysis ---------------------------------------------------------------------------
+function rcptItems(m) {
+  const out = [];
+  state.receipts.filter(r => periodOf(r.date) === m).forEach(r => r.items.forEach(it =>
+    out.push({ name:it.name, qty:it.qty, price:it.price, main:it.main, sub:it.sub, eur:toEUR(it.price, r.cur, r.rate), cur:r.cur, date:r.date, store:r.store })));
+  return out;
+}
+function rcptAnalysis() {
+  const cur = rcptItems(ui.month), prev = rcptItems(shiftMonth(ui.month, -1));
+  if (!cur.length) return '<div class="card"><h2>Spending by item</h2><p class="muted">No receipts saved for this month.</p></div>';
+  const group = list => { const g = {}; list.forEach(i => { const m = g[i.main] = g[i.main] || { total:0, subs:{} }; m.total += i.eur; m.subs[i.sub] = (m.subs[i.sub] || 0) + i.eur; }); return g; };
+  const g = group(cur), pg = group(prev), all = cur.reduce((a, i) => a + i.eur, 0);
+  const mains = Object.entries(g).sort((a, b) => b[1].total - a[1].total);
+  const delta = (a, b) => b > 0 ? ` <span class="${a > b ? 'bad' : 'good'}">${a > b ? '▲' : '▼'} ${Math.round(Math.abs(a - b) / b * 100)}% vs last month</span>` : '';
+  const items = {};
+  cur.forEach(i => { const k = normName(i.name) || i.name.toLowerCase(), o = items[k] = items[k] || { name:i.name, main:i.main, sub:i.sub, n:0, qty:0, total:0, last:0, lastDate:'' };
+    o.n++; o.qty += i.qty; o.total += i.eur; if (i.date >= o.lastDate) { o.lastDate = i.date; o.last = i.eur / i.qty; } });
+  const rows = Object.values(items).sort((a, b) => b.total - a.total).slice(0, 80);
+  return `
+  <div class="card"><h2>Spending by category — ${esc(ui.month)} · ${fmt(all)}</h2>
+  ${mains.map(([m, v]) => `<details><summary><strong>${esc(m)}</strong> — ${fmt(v.total)} (${Math.round(v.total / all * 100)}%)${delta(v.total, pg[m] ? pg[m].total : 0)}</summary>
+    <table><tbody>${Object.entries(v.subs).sort((a, b) => b[1] - a[1]).map(([s, t]) => `<tr><td>${esc(s)}</td><td class="num">${fmt(t)}</td><td style="width:40%"><div class="bar"><div style="width:${t / v.total * 100}%"></div></div></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>
+  <div class="card"><h2>Items bought — ${esc(ui.month)}</h2><div class="scroll"><table>
+    <thead><tr><th>Item</th><th>Category</th><th class="num">Times</th><th class="num">Qty</th><th class="num">Total (€)</th><th class="num">Latest unit price (€)</th></tr></thead><tbody>
+    ${rows.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.main)} › ${esc(o.sub)}</td><td class="num">${o.n}</td><td class="num">${o.qty}</td><td class="num">${o.total.toFixed(2)}</td><td class="num">${o.last.toFixed(2)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+function rcptList() {
+  const list = state.receipts.filter(r => periodOf(r.date) === ui.month).sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="card"><h2>Saved receipts — ${esc(ui.month)}</h2><p class="muted">Date or shop wrong? Change it in the table — the receipt and its spending move to that date.</p><div class="scroll"><table><thead><tr><th>Date</th><th>Shop</th><th class="num">Items</th><th class="num">Total</th><th></th></tr></thead><tbody>
+  ${list.map(r => `<tr><td><input type="date" data-redit="${esc(r.id)}|date" value="${esc(r.date)}" aria-label="Purchase date" required></td><td><input type="text" data-redit="${esc(r.id)}|store" value="${esc(r.store)}" aria-label="Shop"></td><td class="num">${r.items.length}</td><td class="num">${fmt2(r.total, r.cur)}</td><td><button class="link" data-rdelete="${esc(r.id)}" aria-label="Delete receipt">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">None this month.</td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+V.receipts = () => {
+  const d = ui.draft;
+  const upload = `
+  <div class="card"><h2>Upload a receipt</h2>
+  <p class="muted">Photo or screenshot of the bill (JPG/PNG/WebP). Long receipt? Select all its photos at once (top part first — they are joined in file-name order) or add more parts later. Images are read on your computer and not uploaded anywhere; the OCR engine is downloaded once from a CDN.</p>
+  <div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+    <label>Currency<select id="rcCur"><option>EUR</option><option>INR</option></select></label>
+    <label>Receipt photo(s)<input type="file" id="rcFile" accept="image/*" multiple></label>
+    <span id="rcStatus" class="muted" role="status" aria-live="polite"></span>
+  </div>
+  <details><summary class="muted">No photo? Paste receipt text instead</summary>
+    <textarea id="rcText" placeholder="TESCO&#10;MILK 2L 1.45&#10;CHICKEN BREAST 4.50&#10;TOTAL 5.95" aria-label="Receipt text"></textarea>
+    <button class="btn secondary" type="button" id="rcAnalyse">Analyse text</button></details></div>`;
+  let draft = '';
+  if (d) {
+    const S = draftSums(d), sum = S.sum, diff = d.total != null ? S.gap : null;
+    draft = `<div class="card"><h2>Review &amp; correct</h2>
+    ${(() => { const w = draftWarnings(d); return w.length
+      ? `<div class="warnbox" role="alert"><p><strong>⚠ Please check before saving</strong></p><ul>${w.map(x => `<li class="${x.level === 'bad' ? 'bad' : ''}">${x.html}</li>`).join('')}</ul></div>`
+      : '<div class="okbox" role="status">✓ All lines were read and the items match the receipt total.</div>'; })()}
+    <p class="muted">Rows marked <span class="tag warn">check</span> were not recognised confidently. Change the category if it is wrong — the planner remembers your correction for next time.</p>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px">
+      <label>Shop<input type="text" data-rd="store" value="${esc(d.store)}"></label>
+      <label>Date${!d.date ? ' <span class="bad">(not found — please enter)</span>' : d.dateEdited ? '' : ' <span class="muted">(read from receipt — check)</span>'}<input type="date" data-rd="date" value="${esc(d.date)}" required aria-required="true"${!d.date ? ' aria-invalid="true" class="missing"' : ''}></label>
+      <label>Currency<select data-rd="cur"><option${d.cur === 'EUR' ? ' selected' : ''}>EUR</option><option${d.cur === 'INR' ? ' selected' : ''}>INR</option></select></label>
+      <label>Total paid<input type="number" step="0.01" min="0" data-rd="total" value="${d.total == null ? '' : esc(d.total)}"></label>
+      <label title="Vouchers / coupons taken off the whole bill (not off one item)">Whole-bill discount${d.billDiscLabel ? ' <span class="muted">(' + esc(d.billDiscLabel) + ')</span>' : ''}<input type="number" step="0.01" min="0" data-rd="billDisc" value="${num(d.billDisc) ? esc(d.billDisc) : ''}" placeholder="0.00"></label>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Item</th><th>Qty</th><th>Price (line total)</th><th>Category</th><th></th><th></th></tr></thead><tbody>
+    ${d.items.map((it, i) => `<tr class="${!it.userSet && it.conf < 1 ? 'warnrow' : ''}">
+      <td><input type="text" data-ri="${i}|name" value="${esc(it.name)}" style="width:230px" aria-label="Item name"></td>
+      <td><input type="number" data-ri="${i}|qty" value="${esc(it.qty)}" min="1" step="1" style="width:60px" aria-label="Quantity"></td>
+      <td><input type="number" data-ri="${i}|price" value="${esc(it.price)}" step="0.01" style="width:90px" aria-label="Price"></td>
+      <td><select data-ri="${i}|key" aria-label="Category">${catOpts(it.key)}</select></td>
+      <td>${it.userSet ? '<span class="tag">you</span>' : it.src === 'learned' ? '<span class="tag">learned</span>' : it.conf >= 1 ? '<span class="tag">auto</span>' : '<span class="tag warn">check</span>'}</td>
+      <td><button class="link" data-rrow="${i}" aria-label="Remove item">✕</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No items were recognised. Add them manually or check the recognised text below.</td></tr>'}
+    </tbody></table></div>
+    ${d.photos > 1 ? `<p class="muted">Read from ${d.photos} photos joined together.</p>` : ''}
+    <p>Items: <strong>${fmt2(sum, d.cur)}</strong>${S.disc ? ` − whole-bill discount ${fmt2(S.disc, d.cur)} = <strong>${fmt2(S.net, d.cur)}</strong>` : ''}${diff != null ? ` · total paid ${fmt2(d.total, d.cur)} · <span class="${Math.abs(diff) < 0.02 ? 'good' : 'bad'}">${Math.abs(diff) < 0.02 ? 'matches ✓' : 'difference ' + diff.toFixed(2) + ' — an item may be missing or misread'}</span>` : ''}</p>
+    <p>Will be saved as: <strong>${fmt2(S.paid, d.cur)}</strong> <span class="muted">${d.total != null ? '(exactly what you paid' + (S.disc ? ', discounts already taken off' : '') + ')' : '(no total found — enter “Total paid” to check)'}</span></p>
+    <div style="display:flex;gap:10px"><button class="btn" type="button" id="rcSave">Save receipt</button><button class="btn secondary" type="button" id="rcAddRow">+ Add item</button><label class="btn secondary" style="cursor:pointer">+ Add next photo of this receipt<input type="file" id="rcMore" accept="image/*" multiple class="hidden"></label><button class="btn secondary" type="button" id="rcCancel">Discard</button></div>
+    <details><summary class="muted">Recognised text</summary><pre class="ocr">${esc(d.raw)}</pre></details></div>`;
+  }
+  return upload + draft + `<div class="card"><form class="row">${monthPicker()}</form></div>` + rcptAnalysis() + rcptList();
+};
+CH.receipts = () => {
+  const root = document.getElementById('app'), d = ui.draft;
+  bindReceiptEdits(root);
+  const f = root.querySelector('#rcFile'); if (f) f.onchange = e => { if (e.target.files.length) ocrFiles(e.target.files); };
+  const an = root.querySelector('#rcAnalyse'); if (an) an.onclick = () => { const t = root.querySelector('#rcText').value; if (t.trim()) startDraft(t, root.querySelector('#rcCur').value); };
+  root.querySelectorAll('[data-rdelete]').forEach(b => b.onclick = () => {
+    if (!confirm('Delete this receipt and its transactions?')) return;
+    const id = b.dataset.rdelete; state.receipts = state.receipts.filter(r => r.id !== id);
+    state.transactions = state.transactions.filter(t => !t.id.startsWith('rcpt:' + id + ':')); save(); render(); });
+  if (!d) return;
+  root.querySelectorAll('[data-datepick]').forEach(b => b.onclick = () => { d.date = b.dataset.datepick; d.dateFound = true; d.dateEdited = true; d.dateChoices = null; render(); });
+  const rdDate = root.querySelector('[data-rd="date"]');
+  if (rdDate) bindDateInput(rdDate, v => { d.date = v; d.dateFound = true; d.dateEdited = true; rdDate.classList.remove('missing'); rdDate.removeAttribute('aria-invalid'); });
+  root.querySelectorAll('[data-rd]:not([data-rd="date"])').forEach(i => i.onchange = () => {
+    const k = i.dataset.rd;
+    d[k] = k === 'total' ? (i.value === '' ? null : num(i.value)) : k === 'billDisc' ? Math.max(0, num(i.value)) : i.value;
+    if (k === 'billDisc') d.billDiscLabel = '';
+    if (k === 'store') d.storeEdited = true;
+    render(); });
+  const more = root.querySelector('#rcMore'); if (more) more.onchange = e => { if (e.target.files.length) ocrFiles(e.target.files, true); };
+  root.querySelectorAll('[data-ri]').forEach(i => i.onchange = () => {
+    const [idx, k] = i.dataset.ri.split('|'), it = d.items[+idx]; if (!it) return;
+    if (k === 'name') { it.name = i.value; if (!it.userSet) { const c = classify(it.name, d.hint, d.hintSub); it.key = c.main + '|' + c.sub; it.conf = c.conf; it.src = c.src; } }
+    else if (k === 'key') { it.key = i.value; it.userSet = true; }
+    else it[k] = num(i.value);
+    render(); });
+  root.querySelectorAll('[data-rrow]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.rrow, 1); render(); });
+  root.querySelector('#rcAddRow').onclick = () => { d.items.push({ name:'', qty:1, price:0, key:'Other|Unsorted', conf:0, src:'none', userSet:false }); render(); };
+  root.querySelector('#rcCancel').onclick = () => { ui.draft = null; render(); };
+  root.querySelector('#rcSave').onclick = saveDraft;
+};
+
+// fix a saved receipt (e.g. saved with the upload date): its category transactions move with it
+function updateReceipt(id, field, value, noRender) {
+  const r = state.receipts.find(x => x.id === id); if (!r) return;
+  if (field === 'date') { if (!plausibleDate(value)) return; r.date = value; }
+  if (field === 'store') { r.store = value.trim() || 'Receipt'; }
+  state.transactions.forEach(t => {
+    if (!t.id.startsWith('rcpt:' + id + ':')) return;
+    if (field === 'date') t.date = r.date;
+    if (field === 'store') t.desc = r.store + ' (receipt)';
+  });
+  if (field === 'date') { ui.month = periodOf(r.date); ui.open.add('d:' + r.date); ui.open.add('r:' + id); }   // follow it to its month
+  save(); if (!noRender) render();
+}
+const bindReceiptEdits = root => {
+  root.querySelectorAll('[data-redit]').forEach(i => {
+    const [id, f] = i.dataset.redit.split('|');
+    if (f === 'date') bindDateInput(i, v => updateReceipt(id, 'date', v, true));
+    else i.onchange = () => updateReceipt(id, f, i.value);
+  });
+};
+CH.transactions = () => {
+  const root = document.getElementById('app');
+  root.querySelectorAll('details[data-open]').forEach(el => el.ontoggle = () => { el.open ? ui.open.add(el.dataset.open) : ui.open.delete(el.dataset.open); });
+  root.querySelectorAll('[data-txrdelete]').forEach(b => b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();                 // inside <summary>: don't toggle the row
+    if (!confirm('Delete this whole receipt (all its categories and items)?')) return;
+    const id = b.dataset.txrdelete; state.receipts = state.receipts.filter(r => r.id !== id);
+    state.transactions = state.transactions.filter(t => !t.id.startsWith('rcpt:' + id + ':')); save(); render(); });
+  bindRateBtn(root);
+  bindReceiptEdits(root);
+};
+CH.settings = () => {
+  const root = document.getElementById('app'); bindRateBtn(root);
+  root.querySelectorAll('[data-cycle]').forEach(i => i.onchange = () => {
+    const c = state.settings.cycle = Object.assign({ mode:'calendar', rule:'lastThu', day:25 }, state.settings.cycle), k = i.dataset.cycle;
+    c[k] = k === 'day' ? Math.min(31, Math.max(1, Math.round(num(i.value)) || 1)) : i.value;
+    ui.month = curPeriod(); save(); render(); });
+};
+
+// =====================================================================
+//  RENDER & EVENTS
+// =====================================================================
+const nav = document.getElementById('nav');
+Object.entries(TABS).forEach(([k,v]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.dataset.tab = k; b.setAttribute('role','tab');
+  b.onclick = () => { ui.tab = k; render(); }; nav.appendChild(b);
+});
+function render() {
+  genRecurring();                                   // add any recurring payment that has become due
+  [...nav.children].forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+  const app = document.getElementById('app');
+  try { app.innerHTML = V[ui.tab](); } catch (e) { app.innerHTML = '<div class="card bad">Error: ' + esc(e.message) + '</div>'; console.error(e); return; }
+  bind(app);
+  if (CH[ui.tab]) CH[ui.tab]();
+}
+function setPath(p, v) {
+  const k = p.split('.'); let o = state; for (let i=0;i<k.length-1;i++) o = o[k[i]];
+  const last = k[k.length-1];
+  o[last] = (v === '' && last === 'start') ? null : num(v);
+  if (p === 'rate') { if (!(state.rate > 0)) state.rate = 90; state.rateInfo = { source:'entered manually', fetched:Date.now() }; }
+  if (p === 'plan.years') state.plan.years = Math.min(60, Math.max(1, Math.round(state.plan.years) || 1));
+}
+const FORMS = {
+  tx(d) { const amount = num(d.get('amount')), cur = d.get('cur'); if (amount <= 0) return;
+    state.transactions.push({ id:uid(), date:d.get('date'), type:d.get('type'), category:d.get('category').trim(), desc:d.get('desc').trim(), amount, cur, rate:cur==='INR' ? (num(d.get('rate')) || state.rate) : state.rate });
+    ui.month = periodOf(d.get('date')); },
+  rec(d) { const amount = num(d.get('amount')); if (amount <= 0) return;
+    state.recurring.push({ id:uid(), type:d.get('type'), category:d.get('category').trim(), desc:d.get('desc').trim(), amount, cur:d.get('cur'), day:Math.min(31,Math.max(1,Math.round(num(d.get('day')))||1)), rule:SCHEDULES[d.get('rule')] ? d.get('rule') : 'day', start:d.get('start'), end:d.get('end')||'' });
+    genRecurring(); },
+  bud(d) { state.budgets[d.get('category').trim()] = toEUR(num(d.get('limit')), d.get('cur')); },
+  acc(d) { state.accounts.push({ id:uid(), name:d.get('name').trim(), bucket:d.get('bucket'), cur:d.get('cur'), balance:num(d.get('balance')), ret:num(d.get('ret')), contrib:num(d.get('contrib')) }); },
+  debt(d) { state.debts.push({ id:uid(), name:d.get('name').trim(), cur:d.get('cur'), balance:num(d.get('balance')), apr:num(d.get('apr')), payment:num(d.get('payment')), extra:num(d.get('extra')) }); },
+  goal(d) { state.goals.push({ id:uid(), name:d.get('name').trim(), target:num(d.get('target')), cur:d.get('cur'), current:num(d.get('current')), date:d.get('date') }); },
+  event(d) { state.events.push({ id:uid(), name:d.get('name').trim(), date:d.get('date'), cur:d.get('cur'), amount:num(d.get('dir')) * num(d.get('amount')) }); }
+};
+// Date / month fields: the browser fires "change" while the year is still being typed ("2" -> year 0002).
+// Re-drawing the page at that moment throws away the focus and the rest of the year. So: accept only a
+// complete, plausible value (year 20xx) and re-draw when the field is left (Enter, Tab or clicking elsewhere).
+const plausibleDate = (v, month) => (month ? /^20\d{2}-(0[1-9]|1[0-2])$/ : /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/).test(v || '');
+function bindDateInput(el, apply) {
+  let dirty = false;
+  el.onchange = () => {
+    if (!plausibleDate(el.value, el.type === 'month')) return;          // still typing / incomplete: wait
+    apply(el.value); dirty = true;
+    if (document.activeElement !== el) { dirty = false; render(); }   // picked without focus (e.g. script): draw now
+  };
+  el.onblur = e => {
+    if (!dirty) return; dirty = false;
+    const t = e.relatedTarget;                                        // clicking a button: let its own click run
+    if (t && t.closest && t.closest('button, label.btn, a')) return;
+    render();
+  };
+  el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } };
+}
+function bind(root) {
+  // "Day of month" only matters for the fixed-day schedules
+  root.querySelectorAll('select[data-rulefor]').forEach(sel => {
+    const inp = sel.form && sel.form.querySelector('[name="' + sel.dataset.rulefor + '"]'); if (!inp) return;
+    const sync = () => { const fixed = sel.value === 'day' || sel.value === 'dayWk'; inp.disabled = !fixed; inp.closest('label').style.opacity = fixed ? '' : '.45'; };
+    sel.addEventListener('change', sync); sync();
+  });
+  // category suggestions follow the Type select: expense categories or income categories
+  root.querySelectorAll('input[data-catfor]').forEach(inp => {
+    const sel = inp.form && inp.form.querySelector('select[name="' + inp.dataset.catfor + '"]'); if (!sel) return;
+    const sync = () => { const inc = sel.value === 'income'; inp.setAttribute('list', inc ? 'catlist-inc' : 'catlist'); inp.placeholder = inc ? 'Salary' : (inp.form.dataset.form === 'rec' ? 'Rent' : 'Food'); };
+    sel.addEventListener('change', sync); sync();
+  });
+  root.querySelectorAll('form').forEach(f => f.onsubmit = e => { e.preventDefault(); const h = FORMS[f.dataset.form]; if (h) { h(new FormData(f)); save(); render(); } });
+  const ms = root.querySelector('#monthSel'); if (ms) bindDateInput(ms, v => { ui.month = v; });
+  const ss = root.querySelector('#scopeSel'); if (ss) ss.onchange = e => { ui.scope = e.target.value; render(); };
+  root.querySelectorAll('[data-path]').forEach(i => i.onchange = () => { setPath(i.dataset.path, i.value); save(); render(); });
+  root.querySelectorAll('[data-item]').forEach(i => i.onchange = () => {
+    const [c,id,f,t] = i.dataset.item.split('|'), it = state[c].find(x => x.id === id);
+    if (it) { it[f] = t === 'text' ? i.value.trim() : num(i.value); save(); render(); } });
+  root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const [c,id] = b.dataset.del.split('|'); if (c === 'transactions' && id.startsWith('rec:')) state.skipRec.push(id);
+    state[c] = state[c].filter(x => x.id !== id); save(); render(); });
+  root.querySelectorAll('[data-del-bud]').forEach(b => b.onclick = () => { delete state.budgets[b.dataset.delBud]; save(); render(); });
+  const snap = root.querySelector('#snapBtn');
+  if (snap) snap.onclick = () => { const a = nw('ALL'), e = nw('EUR'), i = nw('INR'); state.snapshots[ui.month] = { all:a.eur, eur:e.eur, inrEur:i.eur, inrNative:i.inr }; save(); render(); };
+  root.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); window.scrollTo(0, 0); });
+  const ap = root.querySelector('#applySurplus');
+  if (ap) ap.onclick = () => { state.scenarios[0].monthly = Math.max(0, Math.round(surplus().free)); save(); render(); };
+}
+
+// =====================================================================
+//  OPTIONAL: auto-save to a real file (Chrome/Edge, File System Access API)
+// =====================================================================
+let fileHandle = null;
+const fsSupported = 'showSaveFilePicker' in window;
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const open = indexedDB.open('financePlanner', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('kv');
+  open.onerror = () => rej(open.error);
+  open.onsuccess = () => { const store = open.result.transaction('kv', mode).objectStore('kv'); const r = fn(store); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); };
+});
+function setFileStatus(msg) { const s = document.getElementById('fileStatus'); if (s) s.textContent = msg; }
+async function writeFile() {
+  if (!fileHandle) return;
+  try {
+    if ((await fileHandle.queryPermission({mode:'readwrite'})) !== 'granted') { setFileStatus('File: click "Data file" to reconnect'); return; }
+    const w = await fileHandle.createWritable(); await w.write(JSON.stringify(state, null, 2)); await w.close(); setFileStatus('Saved to ' + fileHandle.name);
+  } catch (e) { setFileStatus('File save failed'); }
+}
+async function readFileInto(handle) {
+  const text = await (await handle.getFile()).text();
+  if (!text.trim()) return false;
+  const s = JSON.parse(text);
+  if (!Array.isArray(s.transactions)) throw new Error('bad file');
+  state = migrate(s); localStorage.setItem(KEY, JSON.stringify(state)); genRecurring(); return true;
+}
+async function linkFile() {
+  if (!fsSupported) { alert('Your browser cannot auto-save to a file. Use Chrome or Edge, or use Export regularly.'); return; }
+  try {
+    if (fileHandle && (await fileHandle.queryPermission({mode:'readwrite'})) !== 'granted') {
+      if ((await fileHandle.requestPermission({mode:'readwrite'})) === 'granted') {
+        if (confirm('Load data from ' + fileHandle.name + '? (Cancel keeps current data and overwrites the file)')) await readFileInto(fileHandle);
+        await writeFile(); render(); return;
+      }
+    }
+    const types = [{description:'JSON', accept:{'application/json':['.json']}}];
+    const useExisting = confirm('OK = open an existing data file\nCancel = create a new data file');
+    const h = useExisting ? (await window.showOpenFilePicker({ types }))[0] : await window.showSaveFilePicker({ suggestedName:'finance-data.json', types });
+    if ((await h.requestPermission({mode:'readwrite'})) !== 'granted') return;
+    fileHandle = h; await idb('readwrite', st => st.put(h, 'handle'));
+    let loaded = false;
+    try { loaded = await readFileInto(h); } catch (e) { if (!confirm('That file is not valid finance data. Overwrite it with current data?')) { fileHandle = null; return; } }
+    if (!loaded) await writeFile();
+    setFileStatus('Linked: ' + h.name); render();
+  } catch (e) { if (e.name !== 'AbortError') alert('Could not link file: ' + e.message); }
+}
+async function restoreHandle() {
+  if (!fsSupported) { setFileStatus('Auto-save to file needs Chrome/Edge'); return; }
+  try {
+    const h = await idb('readonly', st => st.get('handle'));
+    if (!h) { setFileStatus('No data file linked'); return; }
+    fileHandle = h;
+    if ((await h.queryPermission({mode:'readwrite'})) === 'granted') { if (await readFileInto(h)) render(); setFileStatus('Linked: ' + h.name); }
+    else setFileStatus('Click "Data file" to reconnect ' + h.name);
+  } catch (e) { setFileStatus('No data file linked'); }
+}
+
+document.getElementById('fileBtn').onclick = linkFile;
+document.getElementById('exportBtn').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)], {type:'application/json'}));
+  a.download = 'finance-backup-' + new Date().toISOString().slice(0,10) + '.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const s = JSON.parse(r.result); if (!Array.isArray(s.transactions)) throw 0;
+      if (confirm('Replace all current data with this backup?')) { state = migrate(s); genRecurring(); save(); render(); } } catch (_) { alert('Invalid backup file.'); } };
+  r.readAsText(f); e.target.value = '';
+};
+window.addEventListener('resize', () => { if (CH[ui.tab]) CH[ui.tab](); });
+
+genRecurring();
+render();
+autoRate();   // fetch today's EUR→INR rate if the stored one is older than 12 h
+restoreHandle();
+</script>
+</body>
+</html>

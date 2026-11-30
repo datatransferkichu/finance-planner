@@ -1,0 +1,25 @@
+# Personal data must never be committed: receipt photos, data exports and backups
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.HEIC
+*.JPG
+*.JPEG
+*.PNG
+finance-backup-*.json
+*.json.bak
+*.bak
+# Old copies of the app (history is kept by git instead)
+index-v1-backup.html
+index-before-*.html
+# Local credentials / tool output
+.env
+tokens.env
+*.pem
+*.key
+id_*
+# OS / editor
+.DS_Store
+Thumbs.db
