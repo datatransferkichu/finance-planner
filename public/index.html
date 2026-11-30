@@ -504,7 +504,6 @@ function rateBadge() {
 }
 const bindRateBtn = root => root.querySelectorAll('[data-rate-refresh]').forEach(b => b.onclick = () => { b.textContent = 'Updating…'; b.disabled = true; fetchRate(true); });
 
-// ----test comment to check the checkout process
 // ---- transactions list: one line per day -> purchases of that day -> categories / receipt items ----
 ui.open = ui.open || new Set();                   // which day / receipt rows are expanded (kept across re-renders)
 const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
