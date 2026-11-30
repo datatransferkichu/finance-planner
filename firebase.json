@@ -1,7 +1,7 @@
 {
   "hosting": {
-    "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "README*", "*.md"],
+    "public": "public",
+    "ignore": ["**/.*", ".git/**", ".github/**", "**/node_modules/**", "firebase.json"],
     "headers": [
       {
         "source": "**",
