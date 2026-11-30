@@ -458,52 +458,78 @@ V.transactions = () => {
 };
 
 // ---- latest EUR -> INR rate ------------------------------------------------------------------
-// Revolut has no public rate API (its website endpoint is undocumented and blocked for other sites), so the
-// European Central Bank reference rate is used (via frankfurter.dev, backup open.er-api.com). On weekdays Revolut's
-// rate is very close to it; type the exact Revolut figure in Settings if you prefer. Only the currency pair is sent.
-let rateBusy = null;                               // the running request, so a second click waits for it
+// Always fetches the official European Central Bank (ECB) daily reference rate via frankfurter.dev
+// (and frankfurter.app as a mirror of the exact same ECB dataset). Only the EUR/INR pair is sent.
+let rateBusy = null;
 function fetchRate(manual) {
   if (!rateBusy) rateBusy = doFetchRate(manual).finally(() => { rateBusy = null; });
   return rateBusy;
 }
 async function doFetchRate(manual) {
-  const sources = [
-    ['ECB reference rate', 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=INR', j => ({ rate:j.rates && j.rates.INR, date:j.date })],
-    ['open.er-api.com', 'https://open.er-api.com/v6/latest/EUR', j => ({ rate:j.rates && j.rates.INR, date:j.time_last_update_utc ? new Date(j.time_last_update_utc).toISOString().slice(0, 10) : '' })]
+  const ecbEndpoints = [
+    ['ECB (frankfurter.dev)', 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=INR'],
+    ['ECB (frankfurter.app)', 'https://api.frankfurter.app/latest?from=EUR&to=INR']
   ];
   let err = '';
-  render();                                           // show "Updating…"
+  render();
   try {
-    for (const [name, url, pick] of sources) {
+    for (const [name, url] of ecbEndpoints) {
       try {
-        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
-        const res = await fetch(url, { signal:ctl.signal, cache:'no-store', referrerPolicy:'no-referrer', credentials:'omit' }); clearTimeout(timer);
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 8000);
+        const res = await fetch(url, {
+          signal: ctl.signal,
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          credentials: 'omit'
+        });
+        clearTimeout(timer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const { rate, date } = pick(await res.json());
-        if (!(rate > 1 && rate < 10000)) throw new Error('no INR rate in reply');
+        const j = await res.json();
+        const rate = j && j.rates ? Number(j.rates.INR) : NaN;
+        const date = (j && j.date) || '';
+        if (!Number.isFinite(rate) || rate <= 10 || rate >= 500) {
+          throw new Error('invalid ECB INR rate');
+        }
         state.rate = Math.round(rate * 100) / 100;
-        state.rateInfo = { source:name, date:date || '', fetched:Date.now() };
-        save(); render(); return;
-      } catch (e) { err = name + ': ' + e.message; }
+        state.rateExact = Math.round(rate * 10000) / 10000;
+        state.rateInfo = { source: 'ECB reference rate', date, fetched: Date.now(), error: '' };
+        save();
+        render();
+        return;
+      } catch (e) {
+        err = name + ': ' + (e && e.message ? e.message : String(e));
+      }
     }
-    state.rateInfo = Object.assign({}, state.rateInfo, { error:err, tried:Date.now() });
-    if (manual) alert('Could not get the latest rate (' + err + '). Are you offline? You can still type it in Settings.');
+    state.rateInfo = Object.assign({}, state.rateInfo, { error: err, tried: Date.now() });
+    if (manual) {
+      alert('Could not get the latest ECB rate (' + err + '). Check your connection or try again shortly.');
+    }
     render();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+  }
 }
-// refresh automatically when the stored rate is older than 12 hours (and not after a failed try in the last hour)
+// Refresh automatically if stored rate is older than 6 hours (and not after a failed try in the last 30 mins)
 function autoRate() {
   const i = state.rateInfo || {};
-  if ((!i.fetched || Date.now() - i.fetched > 12 * 36e5) && !(i.tried && Date.now() - i.tried < 36e5)) fetchRate(false);
+  if ((!i.fetched || Date.now() - i.fetched > 6 * 36e5) && !(i.tried && Date.now() - i.tried < 18e5)) {
+    fetchRate(false);
+  }
 }
 function rateBadge() {
   const i = state.rateInfo || {};
-  const when = i.fetched ? `${esc(i.source)}${i.date ? ' for ' + esc(dayLabel(i.date)) : ''}` : 'entered manually';
-  return `<span class="muted" role="status">Rate: <strong>1 € = ${state.rate} ₹</strong> (${when})${i.error && (!i.fetched || i.tried > i.fetched) ? ' <span class="bad">· update failed</span>' : ''}</span>
-    <button class="btn secondary" type="button" data-rate-refresh>${rateBusy ? 'Updating…' : '↻ Get latest rate'}</button>`;
+  const exactTitle = state.rateExact ? ` title="Exact ECB rate: 1 € = ${state.rateExact} ₹"` : '';
+  const when = i.fetched
+    ? `${esc(i.source)}${i.date ? ' for ' + esc(dayLabel(i.date)) : ''}`
+    : 'entered manually';
+  const failed = i.error && (!i.fetched || i.tried > i.fetched);
+  return `<span class="muted" role="status"${exactTitle}>Rate: <strong>1 € = ${state.rate} ₹</strong> (${when})${failed ? ` <span class="bad" title="${esc(i.error)}">· ECB update failed</span>` : ''}</span>`
+    + ` <button class="btn secondary" type="button" data-rate-refresh>${rateBusy ? 'Updating…' : '↻ Get latest ECB rate'}</button>`;
 }
-const bindRateBtn = root => root.querySelectorAll('[data-rate-refresh]').forEach(b => b.onclick = () => { b.textContent = 'Updating…'; b.disabled = true; fetchRate(true); });
-
+const bindRateBtn = root => root.querySelectorAll('[data-rate-refresh]').forEach(b => {
+  b.onclick = () => { b.textContent = 'Updating…'; b.disabled = true; fetchRate(true); };
+});
 // ---- transactions list: one line per day -> purchases of that day -> categories / receipt items ----
 ui.open = ui.open || new Set();                   // which day / receipt rows are expanded (kept across re-renders)
 const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-IE', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
